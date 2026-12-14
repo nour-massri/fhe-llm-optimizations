@@ -91,6 +91,9 @@ def check_eligible(eligible):
             assert all(0 <= error < math.inf for error in [matched["global"], *matched["per_head"]])
             assert matched["worst"] == max(matched["per_head"])
             assert matched["per_head"][matched["worst_index"]] == matched["worst"]
+            exact = arm["exact_softmax"]
+            assert len(exact["per_head"]) == 32
+            assert exact["per_head"][exact["worst_index"]] == exact["worst"] == max(exact["per_head"])
             passes = max(matched["global"], matched["worst"]) <= limit
             assert arm["status"] == ("pass" if passes else "fail")
             assert arm["trial"] == trial and arm["vector_bootstraps"] == calls
@@ -160,7 +163,7 @@ def comparisons(preliminary, attention, eligible):
 def draw(path, preliminary, operators):
     import matplotlib.pyplot as plt
 
-    figure, (attention, model) = plt.subplots(1, 2, figsize=(9, 3.6), layout="constrained")
+    figure, (attention, model) = plt.subplots(1, 2, figsize=(10, 4.2), layout="constrained")
     groups = [("query_tile_streaming", "Streamed scores", "dense", "streaming"),
               ("shared_kv", "Shared K/V", "copied", "shared"),
               ("fewer_qk_input_limbs", "Fewer Q/K limbs", "nine_limbs", "eight_limbs")]
@@ -168,10 +171,14 @@ def draw(path, preliminary, operators):
         arms = preliminary["pairs"][key]["arms"]
         attention.plot([arms[control]["peak_mib"], arms[candidate]["peak_mib"]],
                        [index, index], color="#146664")
-        attention.scatter(arms[control]["peak_mib"], index, color="#c3914a")
-        attention.scatter(arms[candidate]["peak_mib"], index, color="#146664")
+        attention.scatter(arms[control]["peak_mib"], index, color="#c3914a", zorder=3,
+                          label="Control" if index == 0 else None)
+        attention.scatter(arms[candidate]["peak_mib"], index, color="#146664", zorder=3,
+                          label="Variant" if index == 0 else None)
     attention.set(yticks=range(len(groups)), yticklabels=[group[1] for group in groups],
                   xlabel="Sampled peak memory (MiB)", title="Preliminary attention, 1,024 tokens")
+    attention.set_xticks([25000, 26000, 27000, 28000], ["25,000", "26,000", "27,000", "28,000"])
+    attention.margins(y=0.12)
     leaders = sorted(operators, key=lambda row: float(row["inclusive_gpu_seconds"]))[-3:]
     names = {"softmax_128x128_vec": "Softmax", "ffn_matmul_vw_1gpu": "FFN gate/up",
              "matmul_ct128x128_ct128x128_transpose": "Query–key scores"}
@@ -181,7 +188,8 @@ def draw(path, preliminary, operators):
     model.barh(labels, own, label="Other kernels", color="#146664")
     model.barh(labels, refresh, left=own, label="Nested bootstraps", color="#c3914a")
     model.set(xlabel="Summed GPU-event time (s)", title="32 blocks, 128 tokens")
-    model.legend(frameon=False, loc="lower right")
+    for axis in (attention, model):
+        axis.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.19), ncol=2)
     figure.savefig(path)
     plt.close(figure)
 

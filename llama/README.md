@@ -40,6 +40,8 @@ We require relative L2 error at most 1% overall and for each of 32 heads against
 
 Self-fill exceeded the limit on head 19 in trials 1 and 3 (1.051% and 1.085%). The fourth trial uses recorded per-head errors. Its decoded arrays were unavailable. Compare peaks within each row. The original combined baseline reserved 128 entry basis conversion units, while its variant and both sides of the last two comparisons reserved zero.
 
+To plot saved attention peaks and full-model GPU times, install Matplotlib and run `python3 llama/scripts/check_results.py --plot results.png`.
+
 To recompute the ideal arithmetic bound on the 12-step inverse, install `mpmath==1.3.0` and run `python3 llama/scripts/check_inverse_bound.py`. The bound excludes the first tile and encrypted error.
 
 [Saved measurements](results/) · [Source hashes](results/sources.json) · [FP64 reference](attention/clear_reference.py)
