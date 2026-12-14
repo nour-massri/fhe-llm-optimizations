@@ -12,16 +12,22 @@ A pack trades two 512-slot refreshes for one 1,024-slot refresh, one key-switche
 
 ## Results
 
+All numbers below can be printed from the saved logs in [`results/`](results/):
+
+```sh
+python3 bootstrap-packing/scripts/check_results.py
+```
+
 **Route costs.** The table gives Perseus bootstrap routes on an A100 (`pc-bench bts --all`). Sparse routes return at level 24, and key-switching tables cover eight raise-drop variants.
 
 | Route | ms, one ciphertext | ms each, batch of 8 | Tables |
 | --- | ---: | ---: | ---: |
 | Dense | 44.6 | 28.8 | |
-| 512 slots | 31.6 | 27.0 | 6 GiB |
-| 1,024 slots | 46.0 | 44.5 | 23 GiB |
-| 2,048 slots | 122.3 | 117.9 | 86 GiB |
+| 512 slots | 31.6 | 27.0 | 6.0 GB |
+| 1,024 slots | 46.0 | 44.5 | 23.3 GB |
+| 2,048 slots | 122.3 | 117.9 | 92.6 GB |
 
-**Packing before placement ([`perseus-capture.patch`](perseus-capture.patch)).** On the CPU simulator, packing the layer-norm refreshes cut captured bootstraps from 1,027 to 908 with the same top-1 and KL. After the planner placed refreshes, the GPU run instead had 690 bootstraps against 576. Prefill slowed from 17.51 to 20.43 s, and top-1 agreement fell to 95 of 128 tokens. Unpacking consumed a level, so the planner added refreshes.
+**Packing before placement ([`perseus-capture.patch`](perseus-capture.patch)).** On the CPU simulator, packing the layer-norm refreshes cut captured bootstraps from 1,027 to 908 with the same top-1 and KL. After the planner placed refreshes, the GPU run on an A100 instead had 690 bootstraps against 576. Prefill slowed from 17.51 to 20.43 s, and top-1 agreement fell to 95 of 128 tokens. Unpacking consumed a level, so the planner added refreshes.
 
 **Packing after placement ([`perseus-planned.patch`](perseus-planned.patch)).** Here the planner first places refreshes, then [`plan/packs.py`](perseus-planned.patch) groups refreshes on the 512-slot route. The compiler packs a group only if the packed refresh meets every member's planned level, so the refresh count never grows. Members whose scaling exponents differ by more than 3 are not paired, because the smaller member would lose too much precision. Of the 576 bootstraps, 127 are sparse placements that can be packed. Dense refreshes and the 180 bootstraps on matrix-product outputs cannot. Pairing greedily in program order formed 24 packs. An exact search over pairings, subject to the same dependency checks, formed 49. That is the most the dependencies within each block allow.
 
@@ -31,9 +37,9 @@ A pack trades two 512-slot refreshes for one 1,024-slot refresh, one key-switche
 | Greedy pairing, 24 packs | 552 | 127/128 | 1.27e-5 | 6.35 s |
 | Exact pairing, 49 packs | 527 | 127/128 | 1.18e-5 | 6.64 s |
 
-These runs used an RTX PRO 6000 with CUDA graphs, and each value is the median of three. Packing cut free GPU memory from 39.7 to 19.3 GB because the 1,024-slot route has its own keys and tables. Running the baseline's operations in the packed order, without packing, slowed prefill from 6.43 to 6.69 s. To form a pack, the compiler holds back work downstream of the first member until the second exists, which serializes attention heads that previously ran interleaved. Each pack saves about 10 ms on an A100, so the reordering costs as much as the packs save.
+These runs used an RTX PRO 6000 with CUDA graphs, and each value is the median of three. Packing cut free GPU memory from 39.7 to 19.3 GB because the 1,024-slot route has its own keys and tables. Running the baseline's operations in the packed order, without packing, slowed prefill from 6.43 to 6.69 s (both without CUDA graphs, in separate jobs). To form a pack, the compiler holds back work downstream of the first member until the second exists, which serializes attention heads that previously ran interleaved. Each pack saves about 10 ms on an A100, so the reordering costs as much as the packs save.
 
-**Limits.** The 49-pack run also ran the `--check` reference, which may add time outside the timed region. The route benchmark used an A100, while the prefill timings used an RTX PRO 6000.
+**Limits.** The 49-pack run also ran the `--check` reference, which may add time outside the timed region. The route benchmark used an A100, while the prefill timings used an RTX PRO 6000. Timings cover the 12 blocks and exclude GPT-2's final layer norm and LM head. The scripts' `--tail` runs, which add them as encrypted stages, fail to compile on the baseline and packed plans alike, because the plans were made without the tail.
 
 ## Run
 

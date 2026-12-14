@@ -1,0 +1,38 @@
+[ln] unit tests
+direct pack bootstraps 1
+.cheb land 32 mask 34 chain [(32, 2), (34, 2), (36, 2), (38, 2), (40, 2), (42, 2), (44, 2)] wall 36
+cheb A separate bootstraps 8
+cheb B packed bootstraps 5
+cheb max abs diff 0.0
+.sparse pack separate 3 at [22, 22, 22], packed 1 at [24, 24, 24]
+.cheb land 32 mask 34 chain [(32, 2), (34, 2), (36, 2), (38, 2), (40, 2), (42, 2), (44, 2)] wall 36
+softmax 0 D levels [34, 34, 34] wall 36
+softmax 1 D levels [34, 34, 34] wall 36
+softmax separate bootstraps 6
+softmax packed bootstraps 4
+softmax max abs diff 0.0
+.
+4 passed in 0.78s
+[ln] FAKE layers=12 CHEB_PACK_BTS=0 -> /orcd/scratch/orcd/011/iwk/pack-ln/off
+[prefill] T=128 layers=12 cts=2 capture=/orcd/scratch/orcd/011/iwk/pack-ln/off plan=None
+[prefill] weights ready 10.0s
+[prefill] block 0 10.68s bts=79
+[prefill] block 1 10.55s bts=141
+[prefill] block 2 9.98s bts=127
+[prefill] block 3 10.21s bts=70
+[prefill] block 4 9.69s bts=86
+[prefill] block 5 9.39s bts=71
+[prefill] block 6 9.74s bts=71
+[prefill] block 7 9.41s bts=76
+[prefill] block 8 9.41s bts=70
+[prefill] block 9 9.86s bts=72
+[prefill] block 10 10.92s bts=74
+[prefill] block 11 10.53s bts=90
+[prefill] per-position KL 3.81e-05 2.26e-05 2.3e-06 4.94e-06 7.42e-06 2.16e-05 1.17e-05 2.33e-05 1.78e-05 4.5e-05 6.89e-06 1.43e-05 1.33e-05 1.39e-05 1.49e-05 1.8e-05 1.53e-05 1.49e-05 1.72e-05 1.23e-05 1.45e-05 9.43e-06 1.4e-05 2.09e-05 2.81e-05 1.35e-05 1.35e-05 1.43e-05 9.86e-06 1.36e-05 1.37e-05 1.02e-05 7.24e-06 1.6e-05 1e-05 7.13e-06 9.93e-06 9.64e-06 1.08e-05 1.87e-05 1.05e-05 8.95e-06 9.89e-06 2.66e-05 9e-06 1.05e-05 8.67e-06 7.34e-06 9.39e-06 7.47e-06 1.56e-05 1.06e-05 1.4e-05 8.46e-06 7.74e-06 9.52e-06 1.18e-05 9.14e-06 8.88e-06 1.14e-05 8.98e-06 1.04e-05 0.000183 1.01e-05 1.02e-05 8.49e-06 1.05e-05 1.19e-05 1.22e-05 9.46e-06 1.37e-05 1.62e-05 9e-06 1.12e-05 8.83e-06 7.34e-06 1.12e-05 9.25e-06 5.98e-06 1.29e-05 1.01e-05 9.63e-06 1.24e-05 8.43e-06 8.56e-06 7.58e-06 1.12e-05 7.79e-06 2.09e-05 1e-05 9.49e-06 1.12e-05 9.79e-06 1e-05 1.11e-05 1.15e-05 9.7e-06 1.39e-05 1.41e-05 9.01e-06 1.4e-05 1.12e-05 1.17e-05 4.19e-06 8.9e-06 1.3e-05 1.44e-05 8.85e-06 1.1e-05 1.44e-05 7.37e-06 1.63e-05 2e-05 1.43e-05 8.54e-06 8.31e-06 1.19e-05 1.21e-05 1.07e-05 7.48e-06 1.02e-05 9.58e-06 9.84e-06 9.17e-06 1.09e-05 1.19e-05 1.11e-05 1.81e-05
+[prefill] levels: limit=46 bts_out=26 unit=2 joint_refreshes=0 deliberate=171
+[pcmm] calls=48 cap=44 land=26 keygen=0.0s split->out ms: rescale=0 ring_switch=0 mlwe=0 gemm=0 pack=0 back=0 | stc_in=0.00s pcmm=0.00s finish=0.00s
+[prefill] SUMMARY T=128 wall=120.4s per_token=0.940s bts=1027 top1=127/128 medianKL=1.09e-05 maxKL=0.0001828 free=NoneGB
+[prefill] PASS
+[ln] FAKE layers=12 CHEB_PACK_BTS=1 -> /orcd/scratch/orcd/011/iwk/pack-ln/on
+[prefill] T=128 layers=12 cts=2 capture=/orcd/scratch/orcd/011/iwk/pack-ln/on plan=None
+[prefill] weights ready 9.4s

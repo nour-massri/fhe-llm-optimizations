@@ -27,6 +27,15 @@ python3 speculative-decoding/scripts/check_results.py
 
 At block 16, no round accepted all 15 drafts, and 0.4–1.2% of rounds committed more than 12 tokens. At block 16, 25–43% of outputs differed from block 10. Every difference came at a bf16 near-tie, and in fp32 the outputs matched plain greedy decoding ([`diverge_probe.json`](results/diverge_probe.json)).
 
+**Approximations in the drafter.** With prompts capped at 128 tokens and 384 new tokens at block 10, we replaced RMSNorm, SiLU and softmax at all 32 sites in the drafter's five layers with Perseus's polynomial approximations for Llama. No input fell outside an approximation's fitted range, and tokens per round did not change to two decimals on any dataset ([`drafter_approximations.json`](results/drafter_approximations.json)). Adding Gaussian noise at 10% of each vector's RMS to the drafter's context features, layer outputs and logits lowered tokens per round by at most 0.11 ([`drafter_noise.json`](results/drafter_noise.json)).
+
+| Dataset | Exact | Approximated | Noise 1% | Noise 10% |
+| --- | ---: | ---: | ---: | ---: |
+| GSM8K | 4.33 | 4.33 | 4.34 | 4.26 |
+| HumanEval | 4.75 | 4.75 | 4.76 | 4.65 |
+| MBPP | 4.94 | 4.94 | 4.94 | 4.86 |
+| MT-Bench | 3.49 | 3.49 | 3.49 | 3.40 |
+
 **Encrypted verify pass.** Here the client decrypts the logits and chooses tokens. Times are for 16 positions on an RTX PRO 6000.
 
 | Round | Cached tokens | Time | Drafts accepted (encrypted / simulator / plaintext) |
@@ -37,7 +46,7 @@ At block 16, no round accepted all 15 drafts, and 0.4–1.2% of rounds committed
 
 One encrypted decode step took 5.24 s at a 52-token context on the same GPU type. In all three rounds, the encrypted pass's top-1 tokens matched the CPU simulator's at all 16 positions.
 
-**Non-interactive rounds.** On an H200, two rounds on MBPP 235 committed one token and then three. All four matched plaintext greedy decoding. The rounds took 42.5 and 45.3 s, or 21.9 s per token, after 54 s of setup.
+**Non-interactive rounds.** On an H200, two rounds on MBPP 235 committed one token and then three. All four matched plaintext greedy decoding. The rounds took 42.5 and 45.3 s, or 21.9 s per token, after 54 s of setup. Token-by-token encrypted decoding on the same H200 took 7.63 s per token, with top-1 matching plaintext at all 25 positions ([`decode_h200_32992881.log`](results/decode_h200_32992881.log)). A 45.3 s round therefore breaks even at 5.9 tokens per round; this prompt averages 5.3 in plaintext.
 
 | Stage, round 2 | Time |
 | --- | ---: |
@@ -50,7 +59,7 @@ One encrypted decode step took 5.24 s at a 52-token context on the same GPU type
 | Encrypted acceptance | 0.53 s |
 | Total | 45.26 s |
 
-**Limits.** These rounds cover one prompt. The prompt's prefill ran on Perseus's CPU simulator, and the 104 stage programs were captured and planned for this prompt. The 5.24 s/token decode baseline used a different GPU and lets the client choose each token.
+**Limits.** These rounds cover one prompt. The prompt's prefill ran on Perseus's CPU simulator, and the 104 stage programs were captured and planned for this prompt. Both decode baselines let the client choose each token, so they skip the encrypted argmax.
 
 ## Run
 

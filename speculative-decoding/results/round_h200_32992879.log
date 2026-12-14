@@ -1,0 +1,121 @@
+[job] node3000 stages=[gpu] win=mbpp_235 rounds=2 gpu=NVIDIA H200, 143771 MiB, 595.112.07 restart=0
+[spec] pcmm weights + keys 42.6s
+[e2e] heads + embeddings encoded 173s
+[round] record loaded: /orcd/scratch/orcd/011/iwk/spec-runs/round/mbpp_235_r2/record.pkl, 104 stages, twin [[5263], [311, 4343, 422]]
+[planned] block_49: compiled program cached (program_9a58095c63bd2d9dffc7.json)
+[planned] block_85: compiled program cached (program_729fe92879384a5b2874.json)
+[planned] block_101: compiled program cached (program_85b141a888608912ae92.json)
+[planned] block_137: compiled program cached (program_217a16f1537e08f871f4.json)
+[planned] block_41: compiled program cached (program_1808b1a222bb1ada304e.json)
+[planned] block_42: compiled program cached (program_7bfb77ce14e8f1020dd8.json)
+[planned] block_48: compiled program cached (program_cf53d0b7f9af77bc2587.json)
+[planned] block_50: compiled program cached (program_171cf4f94be55e16bfc1.json)
+[planned] block_51: compiled program cached (program_c02153731ae2d2ec3411.json)
+[planned] block_46: compiled program cached (program_86ad5b69c5c6e6835b64.json)
+[planned] block_45: compiled program cached (program_12fc9e399434c7e82031.json)
+[planned] block_43: compiled program cached (program_ebdb10eae611bfdc1a70.json)
+[planned] block_44: compiled program cached (program_4c77337d9fa22190a281.json)
+[planned] block_47: compiled program cached (program_508ea7e8ca8a3fe8d6db.json)
+[planned] block_53: compiled program cached (program_5efacd1beafd0b1c28f7.json)[planned] block_54: compiled program cached (program_ab8b3ad362633fca4294.json)
+[planned] block_57: compiled program cached (program_c129eeb754ae2b8b6f88.json)
+
+[planned] block_52: compiled program cached (program_2f709727da144724450b.json)
+[planned] block_56: compiled program cached (program_dc3a76bbe3d687391890.json)
+[planned] block_59: compiled program cached (program_855e3fa2ba01a15590be.json)
+[planned] block_60: compiled program cached (program_2d61cc2c66940950f081.json)[planned] block_55: compiled program cached (program_0aeceaf43296eb40bac5.json)
+
+[planned] block_58: compiled program cached (program_b0eaa59cbdc706884800.json)
+[planned] block_62: compiled program cached (program_fb3a934f523b920f1d2a.json)
+[planned] block_63: compiled program cached (program_f0bbb6b3e524e08bd0b7.json)[planned] block_61: compiled program cached (program_56f8bad826672e305152.json)
+
+[planned] block_66: compiled program cached (program_1d718e9c0a2ae6a318ca.json)
+[planned] block_72: compiled program cached (program_6d9eefad2947aaa11cfb.json)
+[planned] block_79: compiled program cached (program_4c57a76652f5d1e1a063.json)
+[planned] block_67: compiled program cached (program_e1326bf61d1b0220bd5b.json)
+[planned] block_75: compiled program cached (program_db1c059325d14802563e.json)
+[planned] block_64: compiled program cached (program_80a65c772cf2fb86b2c7.json)
+[planned] block_68: compiled program cached (program_8381abb723c6fdd338d8.json)
+[planned] block_73: compiled program cached (program_6a1912a7ee5c26641c76.json)
+[planned] block_65: compiled program cached (program_74282710532d63dc39fc.json)
+[planned] block_86: compiled program cached (program_2dc788931366eb0e2e57.json)
+[planned] block_78: compiled program cached (program_1dbd66ad965697efcabd.json)
+[planned] block_76: compiled program cached (program_43ea11ceeb6698094e3a.json)
+[planned] block_80: compiled program cached (program_0e9006ccccba87c3c5aa.json)
+[planned] block_71: compiled program cached (program_efc08f75eb7a4108a7e5.json)
+[planned] block_70: compiled program cached (program_2db1038c8cbb2924bdc1.json)
+[planned] block_84: compiled program cached (program_7cf91fb9dbb516c68842.json)
+[planned] block_91: compiled program cached (program_4254b267b8a3deeed49c.json)[planned] block_81: compiled program cached (program_894ae94f4345fb8ac593.json)
+[planned] block_89: compiled program cached (program_d46afb45b0f6f383e410.json)[planned] block_77: compiled program cached (program_09422a8defcab68f2b23.json)
+
+
+[planned] block_87: compiled program cached (program_cd5d7c04ae13173c4f43.json)[planned] block_69: compiled program cached (program_b4683c95ab0708b5744c.json)
+
+[planned] block_74: compiled program cached (program_c70f31c9e73afb8e7438.json)
+[planned] block_82: compiled program cached (program_7b34058da4a247a7bf7c.json)
+[planned] block_88: compiled program cached (program_02516495e47543cccbd3.json)
+[planned] block_83: compiled program cached (program_1c7973391841b213fc3c.json)
+[planned] block_94: compiled program cached (program_3f7b674d80b1d42548b5.json)
+[planned] block_90: compiled program cached (program_90aca3cc7f790dad899c.json)[planned] block_102: compiled program cached (program_6c2dfb63337b3abf205d.json)
+
+[planned] block_92: compiled program cached (program_c63d1156140fbeadd1da.json)
+[planned] block_103: compiled program cached (program_dea41360aa0681cd4f3d.json)
+[planned] block_100: compiled program cached (program_0f7df51bee5c9a6acaca.json)
+[planned] block_95: compiled program cached (program_8e9ed355b14b46980606.json)
+[planned] block_93: compiled program cached (program_d2f9a299551535156975.json)
+[planned] block_98: compiled program cached (program_86ce12c1f12e6da6e796.json)
+[planned] block_104: compiled program cached (program_4bb09aed5f4e5ae5d564.json)
+[planned] block_105: compiled program cached (program_562d837cb6c59e9614cf.json)
+[planned] block_106: compiled program cached (program_b59075558144f7046596.json)[planned] block_121: compiled program cached (program_f339079d4e2c80e339f5.json)
+[planned] block_117: compiled program cached (program_c615abcd5c433432cb5c.json)
+[planned] block_109: compiled program cached (program_be642cf0c8674bd65370.json)
+[planned] block_115: compiled program cached (program_54b8aab0de21694de59e.json)
+
+[planned] block_96: compiled program cached (program_8db69224f662bd0489f7.json)
+[planned] block_111: compiled program cached (program_115bbb0e96496bea90c0.json)
+[planned] block_97: compiled program cached (program_9d055f51278065434f9b.json)
+[planned] block_118: compiled program cached (program_bd845630f68ecc725daf.json)
+[planned] block_99: compiled program cached (program_82df503df5e6e5c75c76.json)
+[planned] block_114: compiled program cached (program_aefe0d5dc8ca8ac49eb4.json)[planned] block_125: compiled program cached (program_2238916587f4dd9d5c3c.json)
+[planned] block_112: compiled program cached (program_d8c41a357cb6f91201bc.json)
+
+[planned] block_129: compiled program cached (program_bcba45cd40bae62751f3.json)
+[planned] block_110: compiled program cached (program_56a2ed592d096ccc51f3.json)
+[planned] block_116: compiled program cached (program_69ff0d2447b82c3f981b.json)
+[planned] block_126: compiled program cached (program_86d2290389eabbf791fb.json)
+[planned] block_124: compiled program cached (program_3a89de20f98e6fd58fa7.json)
+[planned] block_127: compiled program cached (program_c0630131c186559f9a03.json)
+[planned] block_132: compiled program cached (program_ffcadd66eaf0b6af6526.json)
+[planned] block_123: compiled program cached (program_2b83237d6f02625696ea.json)
+[planned] block_120: compiled program cached (program_951497011aff5c12a347.json)
+[planned] block_107: compiled program cached (program_823cec4af8017d14c0ea.json)[planned] block_136: compiled program cached (program_a8dd24d93e6eca90f0b5.json)
+[planned] block_108: compiled program cached (program_1ddc976209225decbe98.json)
+
+[planned] block_113: compiled program cached (program_1aee5c1b91eec60ccdd8.json)
+[planned] block_134: compiled program cached (program_76eb5ed3f6fe565a6709.json)
+[planned] block_128: compiled program cached (program_9ed4728514d17469cbbc.json)
+[planned] block_141: compiled program cached (program_ba53c6032b166ee86e9d.json)
+[planned] block_142: compiled program cached (program_7b848f5b5eea11db4b41.json)
+[planned] block_119: compiled program cached (program_febfefb6742ea259d823.json)
+[planned] block_130: compiled program cached (program_99b671f643e13841af5a.json)
+[planned] block_122: compiled program cached (program_8bcc2de05f6a884cf354.json)
+[planned] block_140: compiled program cached (program_5098faef6c9fb1df7eee.json)
+[planned] block_138: compiled program cached (program_ca4ff22397dcb5e4dca6.json)
+[planned] block_135: compiled program cached (program_efb92cae7a5c27c505a2.json)
+[planned] block_143: compiled program cached (program_f71fd63356ed3fa64c3f.json)[planned] block_133: compiled program cached (program_5a8e85de33d34e85bb2e.json)
+[planned] block_131: compiled program cached (program_a306937b6c034eed0332.json)
+
+[planned] block_139: compiled program cached (program_295414898b670eaf8074.json)
+[planned] block_144: compiled program cached (program_fe726c16b3957fc695d0.json)
+[round] 104 programs (3248 refresh sites), 301 registers, compile 11 s
+[round] session: 104 programs, 301 registers, 3285 distinct plaintexts (3285 staged), 158 PCMM linears (upload 17.3 s), TFHE chunk 4096; setup 54.4 s (keygen 1.9 s)
+[round] context 64.8 MB, ks_work 1664.0 MB, bconv_work 128.0 MB, scratch 512.0 MB, ct_pool 2048.0 MB, ks.plans 3.8 MB, keys 6446.4 MB, keygen 32.0 MB, keys.level 54.0 MB, keygen.level 0.0 MB, bts.levelks 512.0 MB, ks.groups 0.0 MB, ks.regen_a 128.0 MB, ops 44.8 MB, rescale 257.4 MB, relin.rr 1.1 MB, pt_store 9921.5 MB, encode 3.5 MB, encrypt 0.0 MB, decrypt 13.5 MB, keys.secret 32.0 MB, bts.dense 7395.6 MB, bts.stc_first 8754.9 MB, bts.dense 6516.9 MB, bts.route 0.0 MB, bts.sparse 0.0 MB, bts.sparse 229.7 MB, bts.route 0.0 MB, bts.sparse 221.7 MB, bts.sparse 213.7 MB, bts.sparse 205.7 MB, bts.sparse 197.7 MB, bts.sparse 189.7 MB, bts.sparse 181.7 MB, bts.sparse 173.7 MB, bts.work 3840.0 MB, replay.slab 14048.0 MB, replay.regs 2762.5 MB, replay.groups 4.4 MB, pcmm 13927.6 MB, pcmm.weights 23040.0 MB, pcmm.cts 2048.0 MB, tfhe 1174.8 MB, tfhe.tables 1.3 MB, tfhe.ct 64.0 MB, replay.side 2432.0 MB, ops 44.8 MB, rescale 257.4 MB, slack 256.0 MB, total 110048.6 MB
+[round] device round 0: tokens [5263] valid [1.0, -0.006, 0.0, -0.0, -0.0, -0.0, 0.0, 0.0, 0.003, 0.001, 0.0, 0.0, 0.0, -0.0, -0.0, 0.0]
+[round] device round 1: tokens [311, 4343, 422, 264] valid [1.001, 0.992, 0.982, 0.975, -0.0, -0.0, -0.0, -0.0, 0.003, 0.001, 0.0, 0.0, -0.0, 0.0, 0.0, 0.0]
+[round] forward 0: rounds [42.75, 45.49] s (prior state encrypt 8.0 s untimed)
+[round] device round 0: tokens [5263] valid [1.0, -0.005, 0.0, -0.0, 0.0, -0.0, 0.0, -0.0, 0.003, 0.001, 0.0, 0.0, -0.0, -0.0, 0.0, -0.0]
+[round] device round 1: tokens [311, 4343, 422] valid [1.001, 0.992, 0.983, 0.0, -0.0, -0.0, -0.0, -0.0, 0.003, 0.001, 0.0, 0.0, -0.0, 0.0, -0.0, -0.0]
+[round] forward 1: rounds [42.5, 45.26] s (prior state encrypt 7.8 s untimed)
+[round] SUMMARY round 0: +1 [5263] greedy [5263] OK (twin same) 42.50 s
+[round] SUMMARY round 1: +3 [311, 4343, 422] greedy [311, 4343, 422] OK (twin same) 45.26 s
+[round] SUMMARY 4 tokens after the first in 2 rounds, 87.76 s on the device (21.94 s/token), match greedy True
+[job] stage gpu done in 595s

@@ -1,0 +1,99 @@
+[job] node4301 gpu=NVIDIA H200, 143771 MiB, 620.70.06 win=mbpp_235 pps=[52] n=24 configs=configs/model/approximation/llama31_8b_n32_ctx512_silus/configs.json
+[llama] plain prefix: positions 0..51 computed in plaintext (exact fp32 model, pre-RoPE K / V pushed into the caches and encrypted as public values); encrypted decode from position 52
+[planned] recorded token 0 (position 52) in 29.7 s, class 0, 0 new plaintexts
+[planned] recorded token 1 (position 53) in 8.1 s, class 1, 159 new plaintexts
+[planned] recorded token 2 (position 54) in 9.1 s, class 1, 159 new plaintexts
+[planned] recorded token 3 (position 55) in 7.8 s, class 1, 159 new plaintexts
+[planned] recorded token 4 (position 56) in 13.3 s, class 2, 159 new plaintexts
+[planned] recorded token 5 (position 57) in 15.1 s, class 3, 159 new plaintexts
+[planned] recorded token 6 (position 58) in 15.4 s, class 4, 159 new plaintexts
+[planned] recorded token 7 (position 59) in 8.3 s, class 4, 159 new plaintexts
+[planned] recorded token 8 (position 60) in 8.1 s, class 4, 159 new plaintexts
+[planned] recorded token 9 (position 61) in 9.5 s, class 4, 159 new plaintexts
+[planned] recorded token 10 (position 62) in 10.0 s, class 4, 159 new plaintexts
+[planned] recorded token 11 (position 63) in 14.1 s, class 5, 159 new plaintexts
+[planned] recorded token 12 (position 64) in 16.1 s, class 6, 415 new plaintexts
+[planned] recorded token 13 (position 65) in 14.7 s, class 7, 159 new plaintexts
+[planned] recorded token 14 (position 66) in 14.3 s, class 8, 159 new plaintexts
+[planned] recorded token 15 (position 67) in 9.9 s, class 8, 159 new plaintexts
+[planned] recorded token 16 (position 68) in 8.4 s, class 8, 159 new plaintexts
+[planned] recorded token 17 (position 69) in 9.9 s, class 8, 159 new plaintexts
+[planned] recorded token 18 (position 70) in 10.5 s, class 8, 159 new plaintexts
+[planned] recorded token 19 (position 71) in 8.8 s, class 8, 159 new plaintexts
+[planned] recorded token 20 (position 72) in 16.3 s, class 9, 159 new plaintexts
+[planned] recorded token 21 (position 73) in 14.4 s, class 10, 159 new plaintexts
+[planned] recorded token 22 (position 74) in 14.6 s, class 11, 159 new plaintexts
+[planned] recorded token 23 (position 75) in 10.0 s, class 11, 159 new plaintexts
+[planned] recorded token 24 (position 76) in 10.2 s, class 11, 159 new plaintexts
+[planned] 25 tokens in 12 program classes: [52] [53, 54, 55] [56] [57] [58, 59, 60, 61, 62] [63] [64] [65] [66, 67, 68, 69, 70, 71] [72] [73] [74, 75, 76]
+[planned] class 0 (positions [52], routes [1, 256, 2048], plan llama31_8b_decode_ctx512_w128): 33 programs, 42598 ops, 4864 streamed sums, 214 refreshes, 0 dynamic steps
+[planned] class 1 (positions [53, 54, 55], routes [1, 256, 2048], plan llama31_8b_decode_ctx512_w128): 33 programs, 42598 ops, 4864 streamed sums, 214 refreshes, 393 dynamic steps
+[planned] class 2 (positions [56], routes [1, 256, 2048], plan llama31_8b_decode_ctx512_w128): 33 programs, 42886 ops, 4864 streamed sums, 214 refreshes, 0 dynamic steps
+[planned] class 3 (positions [57], routes [1, 256, 2048], plan llama31_8b_decode_ctx512_w128): 33 programs, 42886 ops, 4864 streamed sums, 214 refreshes, 0 dynamic steps
+[planned] class 4 (positions [58, 59, 60, 61, 62], routes [1, 256, 2048], plan llama31_8b_decode_ctx512_w128): 33 programs, 42886 ops, 4864 streamed sums, 214 refreshes, 393 dynamic steps
+[planned] class 5 (positions [63], routes [1, 256, 2048], plan llama31_8b_decode_ctx512_w128): 33 programs, 42758 ops, 4864 streamed sums, 214 refreshes, 0 dynamic steps
+[planned] class 6 (positions [64], routes [1, 256, 4096], plan llama31_8b_decode_ctx512_w128): 33 programs, 43274 ops, 4864 streamed sums, 214 refreshes, 0 dynamic steps
+[planned] class 7 (positions [65], routes [1, 256, 4096], plan llama31_8b_decode_ctx512_w128): 33 programs, 43274 ops, 4864 streamed sums, 214 refreshes, 0 dynamic steps
+[planned] class 8 (positions [66, 67, 68, 69, 70, 71], routes [1, 256, 4096], plan llama31_8b_decode_ctx512_w128): 33 programs, 43274 ops, 4864 streamed sums, 214 refreshes, 393 dynamic steps
+[planned] class 9 (positions [72], routes [1, 256, 4096], plan llama31_8b_decode_ctx512_w128): 33 programs, 43562 ops, 4864 streamed sums, 214 refreshes, 0 dynamic steps
+[planned] class 10 (positions [73], routes [1, 256, 4096], plan llama31_8b_decode_ctx512_w128): 33 programs, 43562 ops, 4864 streamed sums, 214 refreshes, 0 dynamic steps
+[planned] class 11 (positions [74, 75, 76], routes [1, 256, 4096], plan llama31_8b_decode_ctx512_w128): 33 programs, 43562 ops, 4864 streamed sums, 214 refreshes, 393 dynamic steps
+[planned] plan windows: < 16: llama31_8b_decode_ctx512_w16 (0 classes); < 128: llama31_8b_decode_ctx512_w128 (12 classes); < 256: llama31_8b_decode_ctx512_w256 (0 classes); < 384: llama31_8b_decode_ctx512_w384 (0 classes); < 512: llama31_8b_decode_ctx512_w512 (0 classes); one runtime, rotation keys of every class's programs (plan_rot_steps.json union: none shipped)
+[planned] position cache off: 3955 plaintexts over 25 positions, more than twice one token's 556
+[planned] plaintext slots 620: the most one token reads 556 (position 72; recorded 556)
+[planned] 396 programs in 12 classes, 34 registers, K/V 32 x 71 units of 29 rows (142 device pages, 2192 prefix states), 3 weight frames of 8192 rows, 38.0 GB pinned weights (upload 76.9 s); record 307.2 s, compile 182.7 s, session 19.3 s (keygen 1.7), total 1096.2 s
+[planned] context 64.8 MB, ks_work 1664.0 MB, bconv_work 128.0 MB, scratch 512.0 MB, ct_pool 512.0 MB, ks.plans 3.8 MB, keys 7510.5 MB, keygen 32.0 MB, keys.level 54.0 MB, keygen.level 0.0 MB, bts.levelks 512.0 MB, ks.groups 0.0 MB, ks.regen_a 128.0 MB, ops 44.8 MB, rescale 257.4 MB, relin.rr 1.1 MB, pt_store 4507.8 MB, encode 3.5 MB, encrypt 0.0 MB, decrypt 13.5 MB, keys.secret 32.0 MB, bts.dense 8143.6 MB, bts.stc_first 1705.0 MB, bts.sparse 0.0 MB, bts.sparse 229.7 MB, bts.route 0.0 MB, bts.sparse 197.7 MB, bts.sparse 129.3 MB, bts.sparse 304.7 MB, bts.spru 490.0 MB, keys.secret 32.0 MB, bts.work 1408.0 MB, replay.slab 9024.0 MB, replay.regs 1088.0 MB, replay.groups 48.6 MB, encode.coeff 256.0 MB, stream 6144.0 MB, kv 4544.0 MB, replay.side 2432.0 MB, ops 44.8 MB, rescale 257.4 MB, slack 256.0 MB, total 52715.9 MB
+[llama] planned setup 606s
+[stages] tok0 tail=0.246 layers=7.4927 max_layer=0.3609
+[llama] pos52 top1=5263 token=7.94s (record 0.0 patch 0.182 issue 7.748) class=0 staged=459 pcie=39.12GB ref=5263 rank=0 KL=7.622e-06 OK
+[stages] tok1 tail=0.2302 layers=7.2230 max_layer=0.2817
+[llama] pos53 top1=311 token=7.54s (record 0.0 patch 0.072 issue 7.461) class=1 staged=159 pcie=38.00GB ref=311 rank=0 KL=3.517e-08 OK
+[stages] tok2 tail=0.2299 layers=7.2236 max_layer=0.2817
+[llama] pos54 top1=4343 token=7.54s (record 0.0 patch 0.07 issue 7.462) class=1 staged=159 pcie=38.00GB ref=4343 rank=0 KL=5.639e-08 OK
+[stages] tok3 tail=0.2299 layers=7.2236 max_layer=0.2825
+[llama] pos55 top1=422 token=7.54s (record 0.0 patch 0.071 issue 7.462) class=1 staged=159 pcie=38.00GB ref=422 rank=0 KL=1.337e-05 OK
+[stages] tok4 tail=0.2302 layers=8.6220 max_layer=0.3440
+[llama] pos56 top1=264 token=8.93s (record 0.0 patch 0.063 issue 8.86) class=2 staged=159 pcie=38.00GB ref=264 rank=0 KL=1.774e-06 OK
+[stages] tok5 tail=0.2303 layers=7.2608 max_layer=0.2830
+[llama] pos57 top1=19961 token=7.57s (record 0.0 patch 0.062 issue 7.499) class=3 staged=159 pcie=38.00GB ref=19961 rank=0 KL=5.357e-06 OK
+[stages] tok6 tail=0.2301 layers=7.2752 max_layer=0.2833
+[llama] pos58 top1=706 token=7.60s (record 0.0 patch 0.073 issue 7.513) class=4 staged=159 pcie=38.00GB ref=706 rank=0 KL=3.35e-06 OK
+[stages] tok7 tail=0.2298 layers=7.2705 max_layer=0.2831
+[llama] pos59 top1=220 token=7.59s (record 0.0 patch 0.07 issue 7.508) class=4 staged=159 pcie=38.00GB ref=220 rank=0 KL=1.611e-09 OK
+[stages] tok8 tail=0.2298 layers=7.2711 max_layer=0.2830
+[llama] pos60 top1=2148 token=7.59s (record 0.0 patch 0.071 issue 7.509) class=4 staged=159 pcie=38.00GB ref=2148 rank=0 KL=5.118e-11 OK
+[stages] tok9 tail=0.2297 layers=7.2723 max_layer=0.2833
+[llama] pos61 top1=21882 token=7.59s (record 0.0 patch 0.071 issue 7.51) class=4 staged=159 pcie=38.00GB ref=21882 rank=0 KL=3.934e-08 OK
+[stages] tok10 tail=0.23 layers=7.2692 max_layer=0.2831
+[llama] pos62 top1=57277 token=7.59s (record 0.0 patch 0.071 issue 7.507) class=4 staged=159 pcie=38.00GB ref=57277 rank=0 KL=1.657e-06 OK
+[stages] tok11 tail=0.2304 layers=8.5778 max_layer=0.3418
+[llama] pos63 top1=8586 token=8.91s (record 0.0 patch 0.079 issue 8.816) class=5 staged=159 pcie=38.00GB ref=8586 rank=0 KL=2.724e-06 OK
+[stages] tok12 tail=0.23 layers=7.2982 max_layer=0.2847
+[llama] pos64 top1=596 token=7.71s (record 0.0 patch 0.166 issue 7.536) class=6 staged=415 pcie=38.00GB ref=596 rank=0 KL=3.742e-07 OK
+[stages] tok13 tail=0.2304 layers=7.2999 max_layer=0.2847
+[llama] pos65 top1=264 token=7.61s (record 0.0 patch 0.062 issue 7.538) class=7 staged=159 pcie=38.00GB ref=264 rank=0 KL=8.561e-08 OK
+[stages] tok14 tail=0.2311 layers=7.3102 max_layer=0.2850
+[llama] pos66 top1=13325 token=7.63s (record 0.0 patch 0.073 issue 7.55) class=8 staged=159 pcie=38.00GB ref=13325 rank=0 KL=1.079e-05 OK
+[stages] tok15 tail=0.23 layers=7.3094 max_layer=0.2847
+[llama] pos67 top1=734 token=7.63s (record 0.0 patch 0.07 issue 7.547) class=8 staged=159 pcie=38.00GB ref=734 rank=0 KL=4.17e-07 OK
+[stages] tok16 tail=0.2295 layers=7.3076 max_layer=0.2848
+[llama] pos68 top1=430 token=7.63s (record 0.0 patch 0.07 issue 7.545) class=8 staged=159 pcie=38.00GB ref=430 rank=0 KL=2.763e-06 OK
+[stages] tok17 tail=0.2298 layers=7.3092 max_layer=0.2848
+[llama] pos69 top1=12621 token=7.63s (record 0.0 patch 0.07 issue 7.547) class=8 staged=159 pcie=38.00GB ref=12621 rank=0 KL=4.624e-06 OK
+[stages] tok18 tail=0.2298 layers=7.3111 max_layer=0.2850
+[llama] pos70 top1=3508 token=7.63s (record 0.0 patch 0.071 issue 7.549) class=8 staged=159 pcie=38.00GB ref=3508 rank=0 KL=1.043e-06 OK
+[stages] tok19 tail=0.2299 layers=7.3105 max_layer=0.2847
+[llama] pos71 top1=264 token=7.65s (record 0.0 patch 0.085 issue 7.549) class=8 staged=159 pcie=38.00GB ref=264 rank=0 KL=7.655e-07 OK
+[stages] tok20 tail=0.2303 layers=7.3290 max_layer=0.2856
+[llama] pos72 top1=2728 token=7.64s (record 0.0 patch 0.064 issue 7.567) class=9 staged=159 pcie=38.00GB ref=2728 rank=0 KL=1.085e-07 OK
+[stages] tok21 tail=0.2302 layers=7.3338 max_layer=0.2858
+[llama] pos73 top1=2305 token=7.66s (record 0.0 patch 0.073 issue 7.572) class=10 staged=159 pcie=38.00GB ref=2305 rank=0 KL=5.54e-08 OK
+[stages] tok22 tail=0.2306 layers=7.3480 max_layer=0.2863
+[llama] pos74 top1=1396 token=7.67s (record 0.0 patch 0.074 issue 7.587) class=11 staged=159 pcie=38.00GB ref=1396 rank=0 KL=1.615e-06 OK
+[stages] tok23 tail=0.2303 layers=7.3409 max_layer=0.2855
+[llama] pos75 top1=5727 token=7.66s (record 0.0 patch 0.071 issue 7.579) class=11 staged=159 pcie=38.00GB ref=5727 rank=0 KL=7.954e-06 OK
+[stages] tok24 tail=0.2299 layers=7.3426 max_layer=0.2859
+[llama] pos76 top1=220 token=7.66s (record 0.0 patch 0.071 issue 7.581) class=11 staged=159 pcie=38.00GB ref=220 rank=0 KL=7.752e-08 OK
+[llama] planned stats {'runs': 825, 'host_us': 161716205.82300016, 'launch_us': 0.0, 'captures': 0, 'replays': 0, 'eager': 825, 'capture_ms': 0.0, 'invalidations': 0, 'pairs': (0, 0), 'fused': 139162, 'graph_oom': 0, 'stc_evictions': 0, 'stc_misses': 13, 'stc_slots': 13, 'stc_keys_seen': 13, 'stc_high': [], 'stc_keys': [[0, 13, 44164560], [3, 13, 44162435], [0, 13, 44155322], [0, 13, 35998836], [0, 13, 36000031], [0, 13, 35999516], [4, 13, 44162435], [0, 13, 44162435], [1, 13, 44164560], [5, 13, 44162435], [3, 13, 35999516], [3, 13, 44155322], [2, 13, 35999516]], 'bound': 396, 'group_bytes': 50942976, 'slab': 249} stream {'stages': 826, 'reuses': 0, 'bytes': 1021262692352, 'cold': 1, 'frames': 3, 'frame_rows': 8192, 'pinned_bytes': 40802189312, 'overflows': 0}
+[llama] SUMMARY positions=25 top1=25/25 medianKL=1.043e-06 maxKL=1.337e-05 median_token_s=7.629 steady_median_s=7.629 pcie_gb_per_token=38.00 wall=193s
+[job] pp=52 done in 810s

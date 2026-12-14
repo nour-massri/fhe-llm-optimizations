@@ -1,0 +1,32 @@
+[pk] build
+✏️ Setting installed package as editable
+🛠 Installed perseus-0.1.0
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+[packs] block_0: 3 packs over 6 of 25 placements
+[packs] block_10: 3 packs over 6 of 20 placements
+[packs] block_11: 5 packs over 10 of 27 placements
+[packs] block_1: 3 packs over 6 of 18 placements
+[packs] block_2: 3 packs over 6 of 23 placements
+[packs] block_3: 3 packs over 6 of 19 placements
+[packs] block_4: 5 packs over 10 of 30 placements
+[packs] block_5: 3 packs over 6 of 20 placements
+[packs] block_6: 3 packs over 6 of 20 placements
+[packs] block_7: 3 packs over 6 of 22 placements
+[packs] block_8: 2 packs over 4 of 17 placements
+[packs] block_9: 2 packs over 4 of 17 placements
+[packs] 38 packs over 76 placements: at most 38 fewer refreshes
+name, memory.total [MiB]
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB
+[pk] DEVICE plan=bootstrap_placements/gpt2_prefill128_lnoff_pk
+[prefill] T=128 layers=12 cts=2 capture=None plan=bootstrap_placements/gpt2_prefill128_lnoff_pk
+[planned] 12 programs, 24 registers, 5043 plaintext keys = 1533 distinct (values, level) (1533 staged), 48 PCMM linears, rotation keys 87 (plan_rot_steps.json None); record 11.2 s, compile 5.6 s, session 11.5 s (keygen 2.5), setup total 17.4 s
+[planned] context 64.8 MB, ks_work 1664.0 MB, bconv_work 128.0 MB, scratch 512.0 MB, ct_pool 512.0 MB, ks.plans 3.8 MB, keys 8798.6 MB, keygen 32.0 MB, keys.level 54.0 MB, keygen.level 0.0 MB, bts.levelks 512.0 MB, ks.groups 0.0 MB, ks.regen_a 128.0 MB, ops 44.8 MB, rescale 257.4 MB, relin.rr 1.1 MB, pt_store 5696.0 MB, encode 3.5 MB, encrypt 0.0 MB, decrypt 13.5 MB, keys.secret 32.0 MB, bts.dense 8976.4 MB, bts.stc_first 6322.5 MB, bts.sparse 0.0 MB, bts.sparse 841.7 MB, bts.route 0.0 MB, bts.sparse 809.7 MB, bts.sparse 777.7 MB, bts.sparse 745.7 MB, bts.sparse 713.7 MB, bts.sparse 681.7 MB, bts.sparse 649.7 MB, bts.sparse 617.7 MB, bts.work 3840.0 MB, replay.slab 6464.0 MB, replay.regs 228.0 MB, replay.groups 2.7 MB, pcmm 891.6 MB, pcmm.weights 228.0 MB, pcmm.cts 576.0 MB, replay.side 2432.0 MB, ops 44.8 MB, rescale 257.4 MB, slack 256.0 MB, total 54814.5 MB
+[prefill] planned setup 34.2s; 396 refresh sites + 180 PCMM outputs (48 linears) = 576 bts; device free 40.89 GB
+[prefill] warm-up forward (other prompt) 6.68s
+[prefill] forward 0: wall 6.67s (0.052 s/tok), host issue 6.63s, served eeeeeeeeeeee, free 40.89 GB
+[prefill] forward 1: wall 6.69s (0.052 s/tok), host issue 6.65s, served eeeeeeeeeeee, free 40.89 GB
+[prefill] per-position KL 0.000172 1.48e-05 1.85e-06 4.57e-06 6.05e-06 2.27e-05 1.48e-05 2.6e-05 1.59e-05 5.37e-05 1.86e-05 2.85e-05 1.85e-05 1.54e-05 1.6e-05 1.78e-05 1.65e-05 1.73e-05 1.72e-05 1.23e-05 1.37e-05 9.26e-06 1.68e-05 2.08e-05 2.39e-05 1.24e-05 1.21e-05 1.57e-05 9.79e-06 1.29e-05 1.3e-05 8.79e-06 7.43e-06 1.62e-05 9.78e-06 8.28e-06 8.91e-06 9.67e-06 1.05e-05 1.41e-05 1.31e-05 9.47e-06 1.17e-05 1.85e-05 1.05e-05 1.16e-05 9.7e-06 6.31e-06 1.14e-05 8.94e-06 1.74e-05 1.42e-05 1.77e-05 1.05e-05 9.74e-06 1.19e-05 1.93e-05 1.13e-05 1.09e-05 1.07e-05 1.24e-05 1.41e-05 0.000187 1.08e-05 9.97e-06 9.4e-06 1.03e-05 1.2e-05 1.4e-05 1.02e-05 1.49e-05 1.75e-05 1.46e-05 9.28e-06 9.48e-06 1.01e-05 1.35e-05 8.54e-06 6.64e-06 1.12e-05 1.15e-05 1.04e-05 1.31e-05 9.05e-06 1.32e-05 7.72e-06 1.28e-05 1.02e-05 1.79e-05 1.21e-05 9.98e-06 1.49e-05 8.86e-06 1.12e-05 1.2e-05 1.16e-05 1.03e-05 1.45e-05 1.43e-05 9.57e-06 1.52e-05 1.02e-05 1.31e-05 3.62e-06 8.32e-06 1.06e-05 1.24e-05 9.14e-06 1.03e-05 1.13e-05 7.94e-06 2.08e-05 2.2e-05 1.84e-05 8.59e-06 9.16e-06 1.28e-05 1.31e-05 1.17e-05 7.29e-06 1e-05 1.23e-05 1.06e-05 8.95e-06 1.16e-05 1.14e-05 1.32e-05 1.42e-05
+[pcmm] calls=144 keygen=0.2s linears=48 missing=[]; planned {'runs': 36, 'host_us': 19920001.947, 'launch_us': 0.0, 'captures': 0, 'replays': 0, 'eager': 36, 'capture_ms': 0.0, 'invalidations': 0, 'pairs': (348, 0), 'fused': 105555, 'graph_oom': 0, 'stc_evictions': 0, 'stc_misses': 25, 'stc_slots': 49, 'stc_keys_seen': 25, 'stc_high': [], 'stc_keys': [[4294967296, 6, 73835172], [0, 13, 53844006], [4294967296, 6, 73486148], [4294967296, 6, 73357859], [4294967296, 6, 73085316], [6, 13, 53844006], [5, 13, 53844006], [4, 13, 53844006], [2, 13, 53844006], [1, 13, 53844006], [7, 13, 53844006], [4294967296, 6, 70486148], [4294967296, 6, 73565659], [0, 13, 53835172], [3, 13, 53844006], [7, 13, 53486148], [4294967296, 6, 71486148], [4294967296, 6, 69486148], [4294967296, 6, 73844006], [5, 13, 53835172], [4294967296, 6, 72486148], [4294967296, 6, 72844006], [4294967296, 6, 75486148], [4294967296, 6, 74486148], [0, 13, 53486148]], 'bound': 12, 'group_bytes': 2781184, 'slab': 169}
+[prefill] SUMMARY T=128 wall=6.69s per_token=0.052s bts=576 top1=127/128 medianKL=1.191e-05 maxKL=0.0001867 free=[40.89, 40.89]GB (setup 40.89) walls=[6.67, 6.69] warmup=1
+[prefill] PASS
+[pk] DONE

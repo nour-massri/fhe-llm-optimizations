@@ -1,0 +1,405 @@
+[e2e] scipy 1.18.1
+[e2e] weights /orcd/scratch/orcd/011/iwk/hf/perseus/models/openai-community/gpt2/classic/weights.bin.zip
+name, memory.total [MiB]
+NVIDIA A100-SXM4-80GB, 81920 MiB
+[e2e] FAKE layers=12 CHEB_PACK_BTS=0 -> /orcd/scratch/orcd/011/iwk/pack-ln-e2e/full-off
+[prefill] T=128 layers=12 cts=2 capture=/orcd/scratch/orcd/011/iwk/pack-ln-e2e/full-off plan=None
+[prefill] weights ready 18.9s
+[prefill] block 0 9.79s bts=79
+[prefill] block 1 9.97s bts=141
+[prefill] block 2 8.93s bts=127
+[prefill] block 3 9.50s bts=70
+[prefill] block 4 8.48s bts=86
+[prefill] block 5 8.37s bts=71
+[prefill] block 6 9.24s bts=71
+[prefill] block 7 8.89s bts=76
+[prefill] block 8 8.45s bts=70
+[prefill] block 9 8.59s bts=72
+[prefill] block 10 21.06s bts=74
+[prefill] block 11 9.15s bts=90
+[prefill] per-position KL 3.81e-05 2.26e-05 2.3e-06 4.94e-06 7.42e-06 2.16e-05 1.17e-05 2.33e-05 1.78e-05 4.5e-05 6.89e-06 1.43e-05 1.33e-05 1.39e-05 1.49e-05 1.8e-05 1.53e-05 1.49e-05 1.72e-05 1.23e-05 1.45e-05 9.43e-06 1.4e-05 2.09e-05 2.81e-05 1.35e-05 1.35e-05 1.43e-05 9.86e-06 1.36e-05 1.37e-05 1.02e-05 7.24e-06 1.6e-05 1e-05 7.13e-06 9.93e-06 9.64e-06 1.08e-05 1.87e-05 1.05e-05 8.95e-06 9.89e-06 2.66e-05 9e-06 1.05e-05 8.67e-06 7.34e-06 9.39e-06 7.47e-06 1.56e-05 1.06e-05 1.4e-05 8.46e-06 7.74e-06 9.52e-06 1.18e-05 9.14e-06 8.88e-06 1.14e-05 8.98e-06 1.04e-05 0.000183 1.01e-05 1.02e-05 8.49e-06 1.05e-05 1.19e-05 1.22e-05 9.46e-06 1.37e-05 1.62e-05 9e-06 1.12e-05 8.83e-06 7.34e-06 1.12e-05 9.25e-06 5.98e-06 1.29e-05 1.01e-05 9.63e-06 1.24e-05 8.43e-06 8.56e-06 7.58e-06 1.12e-05 7.79e-06 2.09e-05 1e-05 9.49e-06 1.12e-05 9.79e-06 1e-05 1.11e-05 1.15e-05 9.7e-06 1.39e-05 1.41e-05 9.01e-06 1.4e-05 1.12e-05 1.17e-05 4.19e-06 8.9e-06 1.3e-05 1.44e-05 8.85e-06 1.1e-05 1.44e-05 7.37e-06 1.63e-05 2e-05 1.43e-05 8.54e-06 8.31e-06 1.19e-05 1.21e-05 1.07e-05 7.48e-06 1.02e-05 9.58e-06 9.84e-06 9.17e-06 1.09e-05 1.19e-05 1.11e-05 1.81e-05
+[prefill] levels: limit=46 bts_out=26 unit=2 joint_refreshes=0 deliberate=171
+[pcmm] calls=48 cap=44 land=26 keygen=0.0s split->out ms: rescale=0 ring_switch=0 mlwe=0 gemm=0 pack=0 back=0 | stc_in=0.00s pcmm=0.00s finish=0.00s
+[prefill] SUMMARY T=128 wall=120.4s per_token=0.941s bts=1027 top1=127/128 medianKL=1.09e-05 maxKL=0.0001828 free=NoneGB
+[prefill] PASS
+[e2e] FAKE layers=12 CHEB_PACK_BTS=1 -> /orcd/scratch/orcd/011/iwk/pack-ln-e2e/full-on
+[prefill] T=128 layers=12 cts=2 capture=/orcd/scratch/orcd/011/iwk/pack-ln-e2e/full-on plan=None
+[prefill] weights ready 7.6s
+[prefill] block 0 9.56s bts=75
+[prefill] block 1 9.18s bts=131
+[prefill] block 2 8.35s bts=117
+[prefill] block 3 8.35s bts=60
+[prefill] block 4 8.44s bts=76
+[prefill] block 5 8.11s bts=61
+[prefill] block 6 8.31s bts=61
+[prefill] block 7 7.79s bts=66
+[prefill] block 8 8.13s bts=60
+[prefill] block 9 8.25s bts=62
+[prefill] block 10 9.11s bts=62
+[prefill] block 11 8.78s bts=77
+[prefill] per-position KL 3.81e-05 2.26e-05 2.3e-06 4.94e-06 7.42e-06 2.16e-05 1.17e-05 2.33e-05 1.78e-05 4.5e-05 6.89e-06 1.43e-05 1.33e-05 1.39e-05 1.49e-05 1.8e-05 1.53e-05 1.49e-05 1.72e-05 1.23e-05 1.45e-05 9.43e-06 1.4e-05 2.09e-05 2.81e-05 1.35e-05 1.35e-05 1.43e-05 9.86e-06 1.36e-05 1.37e-05 1.02e-05 7.24e-06 1.6e-05 1e-05 7.13e-06 9.93e-06 9.64e-06 1.08e-05 1.87e-05 1.05e-05 8.95e-06 9.89e-06 2.66e-05 9e-06 1.05e-05 8.67e-06 7.34e-06 9.39e-06 7.47e-06 1.56e-05 1.06e-05 1.4e-05 8.46e-06 7.74e-06 9.52e-06 1.18e-05 9.14e-06 8.88e-06 1.14e-05 8.98e-06 1.04e-05 0.000183 1.01e-05 1.02e-05 8.49e-06 1.05e-05 1.19e-05 1.22e-05 9.46e-06 1.37e-05 1.62e-05 9e-06 1.12e-05 8.83e-06 7.34e-06 1.12e-05 9.25e-06 5.98e-06 1.29e-05 1.01e-05 9.63e-06 1.24e-05 8.43e-06 8.56e-06 7.58e-06 1.12e-05 7.79e-06 2.09e-05 1e-05 9.49e-06 1.12e-05 9.79e-06 1e-05 1.11e-05 1.15e-05 9.7e-06 1.39e-05 1.41e-05 9.01e-06 1.4e-05 1.12e-05 1.17e-05 4.19e-06 8.9e-06 1.3e-05 1.44e-05 8.85e-06 1.1e-05 1.44e-05 7.37e-06 1.63e-05 2e-05 1.43e-05 8.54e-06 8.31e-06 1.19e-05 1.21e-05 1.07e-05 7.48e-06 1.02e-05 9.58e-06 9.84e-06 9.17e-06 1.09e-05 1.19e-05 1.11e-05 1.81e-05
+[prefill] levels: limit=46 bts_out=26 unit=2 joint_refreshes=0 deliberate=266
+[pcmm] calls=48 cap=44 land=26 keygen=0.0s split->out ms: rescale=0 ring_switch=0 mlwe=0 gemm=0 pack=0 back=0 | stc_in=0.00s pcmm=0.00s finish=0.00s
+[prefill] SUMMARY T=128 wall=102.4s per_token=0.800s bts=908 top1=127/128 medianKL=1.09e-05 maxKL=0.0001828 free=NoneGB
+[prefill] PASS
+[e2e] graph bootstraps off=868 on=749
+[e2e] planning both captures with the shipped prefill recipe
+[plan] out=bootstrap_placements/gpt2_prefill128_lnoff bts_level=28 max_level=50 unit=2 table_measured=True err_target=0.01
+[plan] [block_0] (capture-derived)
+[plan] erased 48 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 7 cut pass(es); 32 refresh(es) placed
+[plan] shared_realize: 447 shared-operand realize anchor(s), bootstraps 46 -> 46
+[plan] prune: 7 redundant refresh(es) removed
+[plan] raise_drop (search): 33 refreshes (placed + fired hints) raise below the chain top; v_127:5 v_634:1 v_665:5 v_706:3 v_731:6 v_2238:3 v_2262:2 v_2294:7 v_2344:4 v_2368:1 v_2371:1 v_2405:5 v_5024:3 v_5048:2 v_5080:7 v_5085:1 v_5118:1 v_5150:2 v_5184:3 v_7161:6 v_7230:1 v_7481:7 v_7617:7 v_7759:7 v_7895:7 v_8037:7 v_8173:7 v_8315:7 v_8451:7 v_8593:7 v_8729:7 v_8871:7 v_9007:7; skipped {'no_slack': 6}
+[plan] cf clamp: 0 of 39 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 3594 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_5190(30.2), v_5191(30.2), v_5188(15.1), v_5189(15.1), v_5239(4.91), v_5257(4.91)
+[plan] placed_input_level_hist 40:1 42:3 44:5 46:10 48:6
+[plan] placements=25 hints=14/32 deliberate=15 total=54
+[plan] CF {'2': 1, '4': 2, '5': 2, '6': 2, '7': 1, '8': 2, '9': 14, '10': 9, '11': 2, '12': 1, '14': 2, '15': 1}  out-levels {'26': 1, '28': 7, '30': 5, '32': 4, '34': 3, '36': 2, '38': 1, '40': 3, '42': 13}  pred rel_err median=0.00146 p90=0.00193
+[plan] [block_1] (entry=32/d1)
+[plan] erased 112 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 7 cut pass(es); 22 refresh(es) placed
+[plan] feasible after 8 cut pass(es); 27 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 439 shared-operand realize anchor(s), bootstraps 39 -> 39
+[plan] prune: 9 redundant refresh(es) removed
+[plan] raise_drop (search): 23 refreshes (placed + fired hints) raise below the chain top; v_604:1 v_664:5 v_2256:1 v_2293:3 v_2319:2 v_2336:5 v_5005:1 v_5042:3 v_5068:2 v_5087:5 v_7122:1 v_7407:7 v_7571:7 v_7741:7 v_7905:7 v_8075:7 v_8239:7 v_8409:7 v_8573:7 v_8743:7 v_8907:7 v_9077:7 v_9241:7; skipped {'no_slack': 7}
+[plan] cf clamp: 0 of 30 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 108 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_5072(13.9), v_5073(13.9), v_2323(13.4), v_2324(13.4), v_5761(7.01), v_5779(7.01)
+[plan] placed_input_level_hist 40:2 42:5 46:7 48:4
+[plan] placements=18 hints=12/32 deliberate=15 total=45
+[plan] CF {'5': 2, '6': 2, '8': 1, '9': 10, '10': 7, '11': 4, '13': 1, '14': 1, '15': 2}  out-levels {'26': 2, '28': 8, '30': 3, '32': 2, '38': 3, '42': 12}  pred rel_err median=0.00148 p90=0.00178
+[plan] [block_2] (entry=32/d1)
+[plan] erased 103 reactive auto_bootstrap(s); 21 deliberate fixed point(s) kept
+[plan] feasible after 6 cut pass(es); 22 refresh(es) placed
+[plan] feasible after 7 cut pass(es); 24 refresh(es) placed
+[plan] vetoed 1 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 478 shared-operand realize anchor(s), bootstraps 24 -> 24
+[plan] prune: 1 redundant refresh(es) removed
+[plan] raise_drop (search): 20 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_649:3 v_674:4 v_698:5 v_718:6 v_2229:2 v_2282:1 v_2318:2 v_2345:7 v_2349:1 v_2380:5 v_2381:5 v_5007:2 v_5060:1 v_5096:2 v_5123:7 v_5127:1 v_5158:4 v_5161:4 v_7196:1; skipped {'no_slack': 3}
+[plan] cf clamp: 0 of 23 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 707 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_680(21.2), v_681(21.2), v_5205(16.4), v_5223(16.4), v_5242(16.4), v_5261(16.4)
+[plan] placed_input_level_hist 40:2 42:2 44:2 46:10 48:7
+[plan] placements=23 hints=0/20 deliberate=21 total=44
+[plan] CF {'6': 1, '7': 2, '8': 8, '9': 3, '10': 4, '11': 3, '12': 2}  out-levels {'28': 9, '30': 2, '32': 3, '34': 1, '36': 3, '38': 2, '40': 1, '42': 2}  pred rel_err median=0.00136 p90=0.00181
+[plan] [block_3] (entry=32/d1)
+[plan] erased 39 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 5 cut pass(es); 19 refresh(es) placed
+[plan] feasible after 5 cut pass(es); 21 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 452 shared-operand realize anchor(s), bootstraps 33 -> 33
+[plan] prune: 2 redundant refresh(es) removed
+[plan] raise_drop (search): 26 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_645:1 v_681:3 v_2208:3 v_2298:4 v_2307:5 v_2331:5 v_2332:5 v_4959:3 v_5049:4 v_5058:5 v_5082:5 v_5083:5 v_7121:1 v_7402:7 v_7560:7 v_7724:7 v_7882:7 v_8046:7 v_8204:7 v_8368:7 v_8526:7 v_8690:7 v_8848:7 v_9012:7 v_9170:7; skipped {'no_slack': 5}
+[plan] cf clamp: 0 of 31 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 3104 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_5760(25.7), v_5778(25.7), v_5797(25.7), v_5816(25.7), v_5835(25.7), v_5854(25.7)
+[plan] placed_input_level_hist 40:2 42:2 46:7 48:8
+[plan] placements=19 hints=12/32 deliberate=15 total=46
+[plan] CF {'7': 2, '8': 10, '9': 12, '11': 4, '12': 1, '13': 2}  out-levels {'26': 2, '28': 6, '32': 1, '34': 2, '36': 6, '38': 2, '42': 12}  pred rel_err median=0.00161 p90=0.00201
+[plan] [block_4] (entry=32/d1)
+[plan] erased 56 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 8 cut pass(es); 30 refresh(es) placed
+[plan] feasible after 9 cut pass(es); 34 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 397 shared-operand realize anchor(s), bootstraps 46 -> 46
+[plan] prune: 4 redundant refresh(es) removed
+[plan] raise_drop (search): 33 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_654:1 v_690:4 v_714:5 v_737:4 v_760:7 v_763:1 v_794:6 v_2305:3 v_2402:3 v_2455:1 v_2492:3 v_2518:2 v_2535:5 v_5161:3 v_5258:3 v_5311:1 v_5348:3 v_5374:2 v_5393:5 v_7428:1 v_7637:7 v_7723:7 v_7815:7 v_7901:7 v_7993:7 v_8079:7 v_8171:7 v_8257:7 v_8349:7 v_8435:7 v_8527:7 v_8613:7; skipped {'no_slack': 9}
+[plan] cf clamp: 0 of 42 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 138 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_6067(38.6), v_6085(38.6), v_6104(38.6), v_6123(38.6), v_6142(38.6), v_6161(38.6)
+[plan] placed_input_level_hist 40:4 42:4 44:1 46:9 48:12
+[plan] placements=30 hints=12/32 deliberate=15 total=57
+[plan] CF {'3': 1, '6': 1, '7': 3, '8': 13, '9': 9, '10': 5, '11': 2, '12': 3, '13': 1, '14': 3, '15': 1}  out-levels {'26': 2, '28': 13, '30': 2, '32': 4, '34': 4, '36': 1, '38': 2, '40': 1, '42': 13}  pred rel_err median=0.00147 p90=0.00191
+[plan] [block_5] (entry=32/d1)
+[plan] erased 40 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 5 cut pass(es); 19 refresh(es) placed
+[plan] feasible after 6 cut pass(es); 22 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 392 shared-operand realize anchor(s), bootstraps 34 -> 34
+[plan] prune: 2 redundant refresh(es) removed
+[plan] raise_drop (search): 27 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_653:1 v_689:3 v_2216:3 v_2306:4 v_2315:5 v_2339:5 v_2340:5 v_4967:3 v_5057:3 v_5066:5 v_5090:4 v_5091:4 v_7060:6 v_7129:1 v_7342:7 v_7428:7 v_7520:7 v_7606:7 v_7698:7 v_7784:7 v_7876:7 v_7962:7 v_8054:7 v_8140:7 v_8232:7 v_8318:7; skipped {'no_slack': 5}
+[plan] cf clamp: 0 of 32 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 1884 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_657(22.7), v_658(22.7), v_5768(13.5), v_5786(13.5), v_5805(13.5), v_5824(13.5)
+[plan] placed_input_level_hist 40:2 42:2 46:8 48:8
+[plan] placements=20 hints=12/32 deliberate=15 total=47
+[plan] CF {'6': 2, '7': 1, '8': 11, '9': 11, '10': 1, '11': 3, '12': 1, '13': 1, '14': 1}  out-levels {'26': 2, '28': 6, '32': 1, '34': 4, '36': 5, '38': 1, '42': 13}  pred rel_err median=0.00142 p90=0.00212
+[plan] [block_6] (entry=32/d1)
+[plan] erased 40 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 5 cut pass(es); 19 refresh(es) placed
+[plan] feasible after 6 cut pass(es); 22 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 452 shared-operand realize anchor(s), bootstraps 34 -> 34
+[plan] prune: 2 redundant refresh(es) removed
+[plan] raise_drop (search): 27 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_653:1 v_689:3 v_2216:3 v_2306:4 v_2315:5 v_2339:5 v_2340:5 v_4967:3 v_5057:3 v_5066:5 v_5090:4 v_5091:4 v_7060:6 v_7129:1 v_7376:7 v_7496:7 v_7622:7 v_7742:7 v_7868:7 v_7988:7 v_8114:7 v_8234:7 v_8360:7 v_8480:7 v_8606:7 v_8726:7; skipped {'no_slack': 5}
+[plan] cf clamp: 0 of 32 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 1884 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_657(20.4), v_658(20.4), v_5138(18.8), v_5156(18.8), v_5175(18.8), v_5194(18.8)
+[plan] placed_input_level_hist 40:2 42:2 46:8 48:8
+[plan] placements=20 hints=12/32 deliberate=15 total=47
+[plan] CF {'6': 2, '7': 2, '8': 10, '9': 11, '10': 1, '11': 2, '12': 1, '13': 2, '14': 1}  out-levels {'26': 2, '28': 6, '32': 1, '34': 4, '36': 5, '38': 1, '42': 13}  pred rel_err median=0.00164 p90=0.00201
+[plan] [block_7] (entry=32/d1)
+[plan] erased 47 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 7 cut pass(es); 24 refresh(es) placed
+[plan] shared_realize: 387 shared-operand realize anchor(s), bootstraps 37 -> 37
+[plan] prune: 2 redundant refresh(es) removed
+[plan] raise_drop (search): 32 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_614:5 v_657:4 v_680:7 v_683:1 v_714:6 v_2219:5 v_2246:4 v_2296:4 v_2320:1 v_2323:1 v_2357:5 v_4974:5 v_5001:4 v_5051:4 v_5075:1 v_5078:1 v_5112:3 v_7082:6 v_7151:1 v_7364:7 v_7450:7 v_7542:7 v_7628:7 v_7720:7 v_7806:7 v_7898:7 v_7984:7 v_8076:7 v_8162:7 v_8254:7 v_8340:7; skipped {'no_slack': 3}
+[plan] cf clamp: 0 of 35 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 2833 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_5160(19.6), v_5178(19.6), v_5197(19.6), v_5216(19.6), v_5235(19.6), v_5254(19.6)
+[plan] placed_input_level_hist 40:3 42:2 44:1 46:11 48:5
+[plan] placements=22 hints=13/32 deliberate=15 total=50
+[plan] CF {'7': 1, '8': 5, '9': 17, '10': 5, '11': 2, '12': 1, '13': 2, '14': 2}  out-levels {'26': 3, '28': 3, '30': 4, '32': 1, '34': 3, '36': 3, '38': 3, '40': 1, '42': 14}  pred rel_err median=0.00154 p90=0.00184
+[plan] [block_8] (entry=32/d1)
+[plan] erased 40 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 4 cut pass(es); 17 refresh(es) placed
+[plan] shared_realize: 392 shared-operand realize anchor(s), bootstraps 30 -> 30
+[plan] prune: 0 redundant refresh(es) removed
+[plan] raise_drop (search): 27 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_656:1 v_692:4 v_2215:4 v_2268:1 v_2312:3 v_2337:5 v_2338:5 v_4964:4 v_5017:1 v_5061:3 v_5086:3 v_5089:3 v_7055:6 v_7124:1 v_7337:7 v_7423:7 v_7515:7 v_7601:7 v_7693:7 v_7779:7 v_7871:7 v_7957:7 v_8049:7 v_8135:7 v_8227:7 v_8313:7; skipped {'no_slack': 3}
+[plan] cf clamp: 0 of 30 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 2944 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_660(32), v_661(32), v_5763(14.4), v_5781(14.4), v_5800(14.4), v_5819(14.4)
+[plan] placed_input_level_hist 40:2 42:2 46:7 48:6
+[plan] placements=17 hints=13/32 deliberate=15 total=45
+[plan] CF {'6': 1, '7': 2, '8': 6, '9': 13, '10': 4, '11': 2, '12': 1, '14': 1}  out-levels {'28': 8, '32': 2, '34': 3, '36': 2, '38': 2, '42': 13}  pred rel_err median=0.00149 p90=0.00195
+[plan] [block_9] (entry=32/d1)
+[plan] erased 42 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 4 cut pass(es); 17 refresh(es) placed
+[plan] shared_realize: 452 shared-operand realize anchor(s), bootstraps 30 -> 30
+[plan] prune: 0 redundant refresh(es) removed
+[plan] raise_drop (search): 27 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_658:1 v_694:4 v_2217:4 v_2270:1 v_2314:3 v_2339:5 v_2340:5 v_4966:4 v_5019:1 v_5063:3 v_5088:3 v_5091:3 v_7057:6 v_7126:1 v_7381:7 v_7507:7 v_7639:7 v_7765:7 v_7897:7 v_8023:7 v_8155:7 v_8281:7 v_8413:7 v_8539:7 v_8671:7 v_8797:7; skipped {'no_slack': 3}
+[plan] cf clamp: 0 of 30 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 2944 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_662(18.8), v_663(18.8), v_5765(15.4), v_5783(15.4), v_5802(15.4), v_5821(15.4)
+[plan] placed_input_level_hist 40:2 42:2 46:7 48:6
+[plan] placements=17 hints=13/32 deliberate=15 total=45
+[plan] CF {'6': 1, '7': 2, '8': 9, '9': 11, '10': 3, '11': 3, '14': 1}  out-levels {'28': 8, '32': 2, '34': 3, '36': 2, '38': 2, '42': 13}  pred rel_err median=0.00142 p90=0.00194
+[plan] [block_10] (entry=32/d1)
+[plan] erased 43 reactive auto_bootstrap(s); 15 deliberate fixed point(s) kept
+[plan] feasible after 5 cut pass(es); 19 refresh(es) placed
+[plan] feasible after 6 cut pass(es); 22 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 459 shared-operand realize anchor(s), bootstraps 34 -> 34
+[plan] prune: 2 redundant refresh(es) removed
+[plan] raise_drop (search): 25 refreshes (placed + fired hints) raise below the chain top; v_654:1 v_690:3 v_2212:3 v_2297:4 v_2306:5 v_2330:5 v_2331:5 v_4953:3 v_5038:3 v_5047:5 v_5071:4 v_5072:4 v_7041:6 v_7442:7 v_7637:7 v_7838:7 v_8033:7 v_8234:7 v_8429:7 v_8630:7 v_8825:7 v_9026:7 v_9221:7 v_9422:7 v_9617:7; skipped {'no_slack': 7}
+[plan] cf clamp: 0 of 32 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 1889 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_658(19), v_659(19), v_5749(12.9), v_5767(12.9), v_5786(12.9), v_5805(12.9)
+[plan] placed_input_level_hist 40:2 42:2 46:8 48:8
+[plan] placements=20 hints=12/32 deliberate=15 total=47
+[plan] CF {'7': 3, '8': 7, '9': 10, '10': 6, '11': 2, '12': 1, '13': 1, '14': 2}  out-levels {'26': 4, '28': 4, '32': 1, '34': 4, '36': 5, '38': 1, '42': 13}  pred rel_err median=0.00149 p90=0.00201
+[plan] [block_11] (entry=32/d1)
+[plan] erased 66 reactive auto_bootstrap(s); 21 deliberate fixed point(s) kept
+[plan] feasible after 9 cut pass(es); 30 refresh(es) placed
+[plan] feasible after 10 cut pass(es); 34 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 488 shared-operand realize anchor(s), bootstraps 35 -> 35
+[plan] prune: 7 redundant refresh(es) removed
+[plan] raise_drop (search): 21 refreshes (placed + fired hints) raise below the chain top; v_630:7 v_666:1 v_726:2 v_758:6 v_2324:3 v_2350:4 v_2375:3 v_2402:4 v_2411:5 v_2435:5 v_2436:5 v_5112:3 v_5138:4 v_5163:3 v_5190:3 v_5199:5 v_5223:4 v_5224:4 v_7193:6 v_7262:3 v_7448:6; skipped {'no_slack': 7}
+[plan] cf clamp: 0 of 28 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 1976 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_2356(27.9), v_2357(27.9), v_5144(27.9), v_5145(27.9), v_2354(14), v_2355(14)
+[plan] placed_input_level_hist 42:2 46:14 48:11
+[plan] placements=27 hints=1/20 deliberate=21 total=49
+[plan] CF {'7': 2, '8': 3, '9': 6, '10': 3, '11': 3, '12': 6, '14': 1, '15': 4}  out-levels {'26': 1, '28': 6, '30': 1, '32': 6, '34': 4, '36': 5, '38': 3, '42': 2}  pred rel_err median=0.00142 p90=0.00211
+[plan] planned 12 blocks, 576 bootstraps, cf clamp 0/384 -> ./bootstrap_placements/gpt2_prefill128_lnoff
+bootstrap_placements/gpt2_prefill128_lnoff/block_0_placement.json placements: 25
+bootstrap_placements/gpt2_prefill128_lnoff/block_10_placement.json placements: 20
+bootstrap_placements/gpt2_prefill128_lnoff/block_11_placement.json placements: 27
+bootstrap_placements/gpt2_prefill128_lnoff/block_1_placement.json placements: 18
+bootstrap_placements/gpt2_prefill128_lnoff/block_2_placement.json placements: 23
+bootstrap_placements/gpt2_prefill128_lnoff/block_3_placement.json placements: 19
+bootstrap_placements/gpt2_prefill128_lnoff/block_4_placement.json placements: 30
+bootstrap_placements/gpt2_prefill128_lnoff/block_5_placement.json placements: 20
+bootstrap_placements/gpt2_prefill128_lnoff/block_6_placement.json placements: 20
+bootstrap_placements/gpt2_prefill128_lnoff/block_7_placement.json placements: 22
+bootstrap_placements/gpt2_prefill128_lnoff/block_8_placement.json placements: 17
+bootstrap_placements/gpt2_prefill128_lnoff/block_9_placement.json placements: 17
+[plan] out=bootstrap_placements/gpt2_prefill128_lnon bts_level=28 max_level=50 unit=2 table_measured=True err_target=0.01
+[plan] [block_0] (capture-derived)
+[plan] erased 41 reactive auto_bootstrap(s); 18 deliberate fixed point(s) kept
+[plan] feasible after 7 cut pass(es); 32 refresh(es) placed
+[plan] shared_realize: 449 shared-operand realize anchor(s), bootstraps 47 -> 47
+[plan] prune: 7 redundant refresh(es) removed
+[plan] raise_drop (search): 34 refreshes (placed + fired hints) raise below the chain top; v_127:5 v_634:1 v_665:5 v_706:3 v_731:6 v_2238:3 v_2262:2 v_2294:7 v_2344:4 v_2368:1 v_2371:1 v_2405:5 v_5024:3 v_5048:2 v_5080:7 v_5085:1 v_5118:1 v_5150:2 v_5184:3 v_7161:6 v_7233:7 v_7342:6 v_7530:7 v_7666:7 v_7808:7 v_7944:7 v_8086:7 v_8222:7 v_8364:7 v_8500:7 v_8642:7 v_8778:7 v_8920:7 v_9056:7; skipped {'no_slack': 6}
+[plan] cf clamp: 0 of 40 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 3588 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_5190(30.2), v_5191(30.2), v_5188(15.1), v_5189(15.1), v_5239(4.91), v_5257(4.91)
+[plan] placed_input_level_hist 40:1 42:2 44:6 46:10 48:6
+[plan] placements=25 hints=15/32 deliberate=18 total=58
+[plan] CF {'2': 1, '4': 2, '5': 2, '6': 2, '7': 1, '8': 2, '9': 14, '10': 9, '11': 3, '12': 1, '14': 2, '15': 1}  out-levels {'26': 1, '28': 6, '30': 5, '32': 4, '34': 3, '36': 2, '38': 2, '40': 4, '42': 13}  pred rel_err median=0.00146 p90=0.00193
+[plan] [block_1] (entry=32/d1)
+[plan] erased 94 reactive auto_bootstrap(s); 23 deliberate fixed point(s) kept
+[plan] feasible after 7 cut pass(es); 22 refresh(es) placed
+[plan] feasible after 8 cut pass(es); 27 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 445 shared-operand realize anchor(s), bootstraps 41 -> 41
+[plan] prune: 9 redundant refresh(es) removed
+[plan]  1 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_112[deliberate](0.017)
+[plan] raise_drop (search): 26 refreshes (placed + fired hints) raise below the chain top; v_61:6 v_188:5 v_667:1 v_727:5 v_2319:1 v_2356:3 v_2382:2 v_2399:5 v_5068:1 v_5105:3 v_5131:2 v_5150:5 v_7188:6 v_7317:6 v_7533:7 v_7697:7 v_7867:7 v_8031:7 v_8201:7 v_8365:7 v_8535:7 v_8699:7 v_8869:7 v_9033:7 v_9203:7 v_9367:7; skipped {'no_slack': 6}
+[plan] cf clamp: 0 of 32 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 99 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_5135(13.9), v_5136(13.9), v_2386(13.4), v_2387(13.4), v_5824(7.01), v_5842(7.01)
+[plan] placed_input_level_hist 40:2 42:3 44:2 46:7 48:4
+[plan] placements=18 hints=14/32 deliberate=23 total=55
+[plan] CF {'5': 2, '6': 2, '8': 3, '9': 8, '10': 9, '11': 4, '13': 1, '14': 1, '15': 2}  out-levels {'26': 1, '28': 7, '30': 3, '32': 2, '36': 1, '38': 6, '42': 12}  pred rel_err median=0.00148 p90=0.00172
+[plan] [block_2] (entry=32/d1)
+[plan] erased 85 reactive auto_bootstrap(s); 29 deliberate fixed point(s) kept
+[plan] feasible after 6 cut pass(es); 22 refresh(es) placed
+[plan] feasible after 7 cut pass(es); 24 refresh(es) placed
+[plan] vetoed 1 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 484 shared-operand realize anchor(s), bootstraps 26 -> 26
+[plan] prune: 1 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_112[deliberate](0.058), v_7314[deliberate](0.031)
+[plan] raise_drop (search): 22 refreshes (placed + fired hints) raise below the chain top; v_61:6 v_188:6 v_712:3 v_737:4 v_761:5 v_781:6 v_2292:2 v_2345:1 v_2381:2 v_2408:7 v_2412:1 v_2443:5 v_2444:5 v_5070:2 v_5123:1 v_5159:2 v_5186:7 v_5190:1 v_5221:4 v_5224:4 v_7262:6 v_7391:6; skipped {'no_slack': 3}
+[plan] cf clamp: 0 of 25 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 698 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_743(21.2), v_744(21.2), v_5268(16.4), v_5286(16.4), v_5305(16.4), v_5324(16.4)
+[plan] placed_input_level_hist 40:2 44:4 46:10 48:7
+[plan] placements=23 hints=2/20 deliberate=29 total=54
+[plan] CF {'6': 1, '7': 2, '8': 10, '9': 3, '10': 4, '11': 3, '12': 2}  out-levels {'28': 7, '30': 2, '32': 3, '34': 1, '36': 3, '38': 6, '40': 1, '42': 2}  pred rel_err median=9.09e-05 p90=0.00181
+[plan] [block_3] (entry=32/d1)
+[plan] erased 21 reactive auto_bootstrap(s); 23 deliberate fixed point(s) kept
+[plan] feasible after 5 cut pass(es); 19 refresh(es) placed
+[plan] feasible after 5 cut pass(es); 21 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 458 shared-operand realize anchor(s), bootstraps 35 -> 35
+[plan] prune: 2 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_113[deliberate](0.091), v_7240[deliberate](0.064)
+[plan] raise_drop (search): 28 refreshes (placed + fired hints) raise below the chain top; v_61:6 v_190:6 v_708:1 v_744:3 v_2271:3 v_2361:4 v_2370:5 v_2394:5 v_2395:5 v_5022:3 v_5112:4 v_5121:5 v_5145:5 v_5146:5 v_7187:6 v_7318:6 v_7528:7 v_7686:7 v_7850:7 v_8008:7 v_8172:7 v_8330:7 v_8494:7 v_8652:7 v_8816:7 v_8974:7 v_9138:7 v_9296:7; skipped {'no_slack': 5}
+[plan] cf clamp: 0 of 33 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 3092 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_5823(25.7), v_5841(25.7), v_5860(25.7), v_5879(25.7), v_5898(25.7), v_5917(25.7)
+[plan] placed_input_level_hist 40:2 44:2 46:7 48:8
+[plan] placements=19 hints=14/32 deliberate=23 total=56
+[plan] CF {'6': 2, '7': 2, '8': 12, '9': 10, '11': 4, '12': 1, '13': 2}  out-levels {'26': 2, '28': 4, '32': 1, '34': 2, '36': 6, '38': 6, '42': 12}  pred rel_err median=0.00161 p90=0.00201
+[plan] [block_4] (entry=32/d1)
+[plan] erased 38 reactive auto_bootstrap(s); 23 deliberate fixed point(s) kept
+[plan] feasible after 8 cut pass(es); 30 refresh(es) placed
+[plan] feasible after 9 cut pass(es); 34 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 403 shared-operand realize anchor(s), bootstraps 48 -> 48
+[plan] prune: 4 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_117[deliberate](0.05), v_7547[deliberate](0.066)
+[plan] raise_drop (search): 35 refreshes (placed + fired hints) raise below the chain top; v_61:6 v_196:6 v_717:1 v_753:4 v_777:5 v_800:4 v_823:7 v_826:1 v_857:6 v_2368:3 v_2465:3 v_2518:1 v_2555:3 v_2581:2 v_2598:5 v_5224:3 v_5321:3 v_5374:1 v_5411:3 v_5437:2 v_5456:5 v_7494:6 v_7625:6 v_7763:7 v_7849:7 v_7941:7 v_8027:7 v_8119:7 v_8205:7 v_8297:7 v_8383:7 v_8475:7 v_8561:7 v_8653:7 v_8739:7; skipped {'no_slack': 9}
+[plan] cf clamp: 0 of 44 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 127 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_6130(38.6), v_6148(38.6), v_6167(38.6), v_6186(38.6), v_6205(38.6), v_6224(38.6)
+[plan] placed_input_level_hist 40:4 42:2 44:3 46:9 48:12
+[plan] placements=30 hints=14/32 deliberate=23 total=67
+[plan] CF {'3': 1, '6': 3, '7': 3, '8': 15, '9': 7, '10': 5, '11': 2, '12': 3, '13': 1, '14': 3, '15': 1}  out-levels {'26': 2, '28': 11, '30': 2, '32': 4, '34': 4, '36': 1, '38': 6, '40': 1, '42': 13}  pred rel_err median=0.00142 p90=0.00191
+[plan] [block_5] (entry=32/d1)
+[plan] erased 22 reactive auto_bootstrap(s); 23 deliberate fixed point(s) kept
+[plan] feasible after 5 cut pass(es); 19 refresh(es) placed
+[plan] feasible after 6 cut pass(es); 22 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 398 shared-operand realize anchor(s), bootstraps 36 -> 36
+[plan] prune: 2 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_119[deliberate](0.022), v_7251[deliberate](0.029)
+[plan] raise_drop (search): 29 refreshes (placed + fired hints) raise below the chain top; v_61:7 v_198:6 v_716:1 v_752:3 v_2279:3 v_2369:4 v_2378:5 v_2402:5 v_2403:5 v_5030:3 v_5120:3 v_5129:5 v_5153:4 v_5154:4 v_7123:6 v_7195:7 v_7330:6 v_7468:7 v_7554:7 v_7646:7 v_7732:7 v_7824:7 v_7910:7 v_8002:7 v_8088:7 v_8180:7 v_8266:7 v_8358:7 v_8444:7; skipped {'no_slack': 5}
+[plan] cf clamp: 0 of 34 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 1873 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_720(22.7), v_721(22.7), v_5831(13.5), v_5849(13.5), v_5868(13.5), v_5887(13.5)
+[plan] placed_input_level_hist 40:2 44:2 46:8 48:8
+[plan] placements=20 hints=14/32 deliberate=23 total=57
+[plan] CF {'6': 5, '7': 1, '8': 12, '9': 9, '10': 1, '11': 3, '12': 1, '13': 1, '14': 1}  out-levels {'26': 2, '28': 4, '32': 1, '34': 4, '36': 5, '38': 3, '40': 2, '42': 13}  pred rel_err median=0.00141 p90=0.00212
+[plan] [block_6] (entry=32/d1)
+[plan] erased 22 reactive auto_bootstrap(s); 23 deliberate fixed point(s) kept
+[plan] feasible after 5 cut pass(es); 19 refresh(es) placed
+[plan] feasible after 6 cut pass(es); 22 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 458 shared-operand realize anchor(s), bootstraps 36 -> 36
+[plan] prune: 2 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_119[deliberate](0.021), v_7251[deliberate](0.034)
+[plan] raise_drop (search): 29 refreshes (placed + fired hints) raise below the chain top; v_61:7 v_198:6 v_716:1 v_752:3 v_2279:3 v_2369:4 v_2378:5 v_2402:5 v_2403:5 v_5030:3 v_5120:3 v_5129:5 v_5153:4 v_5154:4 v_7123:6 v_7195:7 v_7330:6 v_7502:7 v_7622:7 v_7748:7 v_7868:7 v_7994:7 v_8114:7 v_8240:7 v_8360:7 v_8486:7 v_8606:7 v_8732:7 v_8852:7; skipped {'no_slack': 5}
+[plan] cf clamp: 0 of 34 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 1873 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_720(20.4), v_721(20.4), v_5201(18.8), v_5219(18.8), v_5238(18.8), v_5257(18.8)
+[plan] placed_input_level_hist 40:2 44:2 46:8 48:8
+[plan] placements=20 hints=14/32 deliberate=23 total=57
+[plan] CF {'6': 4, '7': 3, '8': 11, '9': 9, '10': 1, '11': 2, '12': 1, '13': 2, '14': 1}  out-levels {'26': 2, '28': 4, '32': 1, '34': 4, '36': 5, '38': 3, '40': 2, '42': 13}  pred rel_err median=0.00161 p90=0.00201
+[plan] [block_7] (entry=32/d1)
+[plan] erased 29 reactive auto_bootstrap(s); 23 deliberate fixed point(s) kept
+[plan] feasible after 7 cut pass(es); 24 refresh(es) placed
+[plan] shared_realize: 392 shared-operand realize anchor(s), bootstraps 38 -> 38
+[plan] prune: 2 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_121[deliberate](0.017), v_7273[deliberate](0.038)
+[plan] raise_drop (search): 33 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_677:5 v_720:4 v_743:7 v_746:1 v_777:6 v_2282:5 v_2309:4 v_2359:4 v_2383:1 v_2386:1 v_2420:5 v_5037:5 v_5064:4 v_5114:4 v_5138:1 v_5141:1 v_5175:3 v_7145:6 v_7217:6 v_7352:6 v_7490:7 v_7576:7 v_7668:7 v_7754:7 v_7846:7 v_7932:7 v_8024:7 v_8110:7 v_8202:7 v_8288:7 v_8380:7 v_8466:7; skipped {'no_slack': 3}
+[plan] cf clamp: 0 of 36 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 2822 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_5223(19.6), v_5241(19.6), v_5260(19.6), v_5279(19.6), v_5298(19.6), v_5317(19.6)
+[plan] placed_input_level_hist 40:3 42:1 44:2 46:11 48:5
+[plan] placements=22 hints=14/32 deliberate=23 total=59
+[plan] CF {'7': 3, '8': 5, '9': 16, '10': 5, '11': 2, '12': 1, '13': 2, '14': 2}  out-levels {'26': 3, '28': 2, '30': 4, '32': 1, '34': 3, '36': 3, '38': 5, '40': 1, '42': 14}  pred rel_err median=0.00154 p90=0.00184
+[plan] [block_8] (entry=32/d1)
+[plan] erased 22 reactive auto_bootstrap(s); 23 deliberate fixed point(s) kept
+[plan] feasible after 4 cut pass(es); 17 refresh(es) placed
+[plan] shared_realize: 398 shared-operand realize anchor(s), bootstraps 32 -> 32
+[plan] prune: 0 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_119[deliberate](0.018), v_7246[deliberate](0.021)
+[plan] raise_drop (search): 29 refreshes (placed + fired hints) raise below the chain top; v_61:7 v_198:6 v_719:1 v_755:4 v_2278:4 v_2331:1 v_2375:3 v_2400:5 v_2401:5 v_5027:4 v_5080:1 v_5124:3 v_5149:3 v_5152:3 v_7118:6 v_7190:7 v_7325:6 v_7463:7 v_7549:7 v_7641:7 v_7727:7 v_7819:7 v_7905:7 v_7997:7 v_8083:7 v_8175:7 v_8261:7 v_8353:7 v_8439:7; skipped {'no_slack': 3}
+[plan] cf clamp: 0 of 32 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 2933 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_723(32), v_724(32), v_5826(14.4), v_5844(14.4), v_5863(14.4), v_5882(14.4)
+[plan] placed_input_level_hist 40:2 44:2 46:7 48:6
+[plan] placements=17 hints=15/32 deliberate=23 total=55
+[plan] CF {'6': 1, '7': 6, '8': 6, '9': 12, '10': 3, '11': 2, '12': 1, '14': 1}  out-levels {'28': 6, '32': 2, '34': 3, '36': 2, '38': 4, '40': 2, '42': 13}  pred rel_err median=0.00143 p90=0.00192
+[plan] [block_9] (entry=32/d1)
+[plan] erased 24 reactive auto_bootstrap(s); 23 deliberate fixed point(s) kept
+[plan] feasible after 4 cut pass(es); 17 refresh(es) placed
+[plan] shared_realize: 457 shared-operand realize anchor(s), bootstraps 31 -> 31
+[plan] prune: 0 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_121[deliberate](0.012), v_7250[deliberate](0.014)
+[plan] raise_drop (search): 28 refreshes (placed + fired hints) raise below the chain top; v_58:1 v_721:1 v_757:4 v_2280:4 v_2333:1 v_2377:3 v_2402:5 v_2403:5 v_5029:4 v_5082:1 v_5126:3 v_5151:3 v_5154:3 v_7120:6 v_7192:7 v_7329:6 v_7507:7 v_7633:7 v_7765:7 v_7891:7 v_8023:7 v_8149:7 v_8281:7 v_8407:7 v_8539:7 v_8665:7 v_8797:7 v_8923:7; skipped {'no_slack': 3}
+[plan] cf clamp: 0 of 31 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 2933 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_725(18.8), v_726(18.8), v_5828(15.4), v_5846(15.4), v_5865(15.4), v_5884(15.4)
+[plan] placed_input_level_hist 40:2 42:1 44:1 46:7 48:6
+[plan] placements=17 hints=14/32 deliberate=23 total=54
+[plan] CF {'6': 1, '7': 3, '8': 10, '9': 10, '10': 3, '11': 3, '14': 1}  out-levels {'28': 7, '32': 2, '34': 3, '36': 2, '38': 3, '40': 1, '42': 13}  pred rel_err median=0.00137 p90=0.00193
+[plan] [block_10] (entry=32/d1)
+[plan] erased 21 reactive auto_bootstrap(s); 25 deliberate fixed point(s) kept
+[plan] feasible after 5 cut pass(es); 19 refresh(es) placed
+[plan] feasible after 6 cut pass(es); 22 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 467 shared-operand realize anchor(s), bootstraps 36 -> 36
+[plan] prune: 2 redundant refresh(es) removed
+[plan]  2 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_112[deliberate](0.083), v_7242[deliberate](0.055)
+[plan] raise_drop (search): 29 refreshes (placed + fired hints) raise below the chain top; v_61:7 v_218:6 v_731:1 v_767:3 v_2289:3 v_2374:4 v_2383:5 v_2407:5 v_2408:5 v_5030:3 v_5115:3 v_5124:5 v_5148:4 v_5149:4 v_7118:6 v_7190:7 v_7349:6 v_7596:7 v_7791:7 v_7992:7 v_8187:7 v_8388:7 v_8583:7 v_8784:7 v_8979:7 v_9180:7 v_9375:7 v_9576:7 v_9771:7; skipped {'no_slack': 5}
+[plan] cf clamp: 0 of 34 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 1875 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_735(19), v_736(19), v_5826(12.9), v_5844(12.9), v_5863(12.9), v_5882(12.9)
+[plan] placed_input_level_hist 40:2 44:2 46:8 48:8
+[plan] placements=20 hints=14/32 deliberate=25 total=59
+[plan] CF {'7': 5, '8': 8, '9': 10, '10': 5, '11': 2, '12': 1, '13': 1, '14': 2}  out-levels {'26': 2, '28': 4, '32': 1, '34': 4, '36': 5, '38': 3, '40': 2, '42': 13}  pred rel_err median=0.0014 p90=0.00201
+[plan] [block_11] (entry=32/d1)
+[plan] erased 43 reactive auto_bootstrap(s); 31 deliberate fixed point(s) kept
+[plan] feasible after 9 cut pass(es); 30 refresh(es) placed
+[plan] feasible after 10 cut pass(es); 34 refresh(es) placed
+[plan] vetoed 2 hint(s) predicted to fire past absolute level 48; the cut covers them instead
+[plan] shared_realize: 495 shared-operand realize anchor(s), bootstraps 35 -> 35
+[plan] prune: 7 redundant refresh(es) removed
+[plan]  1 hint/deliberate site(s) miss err_target=0.01 and cannot be priced by the cut: v_122[deliberate](0.017)
+[plan] raise_drop (search): 21 refreshes (placed + fired hints) raise below the chain top; v_61:6 v_231:6 v_707:7 v_743:1 v_803:2 v_835:6 v_2401:3 v_2427:4 v_2452:3 v_2479:4 v_2488:5 v_2512:5 v_2513:5 v_5189:3 v_5215:4 v_5240:3 v_5267:3 v_5276:5 v_5300:4 v_5301:4 v_7270:6; skipped {'no_slack': 7}
+[plan] cf clamp: 0 of 28 typed sites at cf_max=20 (0 pinned; 0 miss err_target=0.01)
+[plan]  P4: 1905 branch(es) fed an over-budget op but were never cuttable (non-binding operands the min-cut cannot see). Largest |m|: v_2433(27.9), v_2434(27.9), v_5221(27.9), v_5222(27.9), v_2431(14), v_2432(14)
+[plan] placed_input_level_hist 42:1 44:1 46:14 48:11
+[plan] placements=27 hints=1/20 deliberate=31 total=59
+[plan] CF {'4': 1, '7': 2, '8': 4, '9': 5, '10': 2, '11': 3, '12': 6, '14': 1, '15': 4}  out-levels {'26': 1, '28': 6, '30': 1, '32': 5, '34': 4, '36': 5, '38': 4, '42': 2}  pred rel_err median=0.00142 p90=0.00211
+[plan] planned 12 blocks, 690 bootstraps, cf clamp 0/403 -> ./bootstrap_placements/gpt2_prefill128_lnon
+bootstrap_placements/gpt2_prefill128_lnon/block_0_placement.json placements: 25
+bootstrap_placements/gpt2_prefill128_lnon/block_10_placement.json placements: 20
+bootstrap_placements/gpt2_prefill128_lnon/block_11_placement.json placements: 27
+bootstrap_placements/gpt2_prefill128_lnon/block_1_placement.json placements: 18
+bootstrap_placements/gpt2_prefill128_lnon/block_2_placement.json placements: 23
+bootstrap_placements/gpt2_prefill128_lnon/block_3_placement.json placements: 19
+bootstrap_placements/gpt2_prefill128_lnon/block_4_placement.json placements: 30
+bootstrap_placements/gpt2_prefill128_lnon/block_5_placement.json placements: 20
+bootstrap_placements/gpt2_prefill128_lnon/block_6_placement.json placements: 20
+bootstrap_placements/gpt2_prefill128_lnon/block_7_placement.json placements: 22
+bootstrap_placements/gpt2_prefill128_lnon/block_8_placement.json placements: 17
+bootstrap_placements/gpt2_prefill128_lnon/block_9_placement.json placements: 17
+[e2e] wrote bootstrap_placements/gpt2_prefill128_lnoff/PLAN_CMD.txt CHEB_PACK_BTS=0
+[e2e] wrote bootstrap_placements/gpt2_prefill128_lnon/PLAN_CMD.txt CHEB_PACK_BTS=1
+[e2e] DEVICE CHEB_PACK_BTS=0 plan=bootstrap_placements/gpt2_prefill128_lnoff
+[prefill] T=128 layers=12 cts=2 capture=None plan=bootstrap_placements/gpt2_prefill128_lnoff
+[planned] 12 programs, 24 registers, 5043 plaintext keys = 1533 distinct (values, level) (1533 staged), 48 PCMM linears, rotation keys 87 (plan_rot_steps.json None); record 13.9 s, compile 7.1 s, session 22.4 s (keygen 4.0), setup total 31.2 s
+[planned] context 64.8 MB, ks_work 1664.0 MB, bconv_work 128.0 MB, scratch 512.0 MB, ct_pool 512.0 MB, ks.plans 3.8 MB, keys 8798.6 MB, keygen 32.0 MB, keys.level 54.0 MB, keygen.level 0.0 MB, bts.levelks 512.0 MB, ks.groups 0.0 MB, ks.regen_a 128.0 MB, ops 44.8 MB, rescale 257.4 MB, relin.rr 1.1 MB, pt_store 5696.0 MB, encode 3.5 MB, encrypt 0.0 MB, decrypt 13.5 MB, keys.secret 32.0 MB, bts.dense 8976.4 MB, bts.stc_first 6322.5 MB, bts.sparse 0.0 MB, bts.sparse 841.7 MB, bts.route 0.0 MB, bts.sparse 809.7 MB, bts.sparse 777.7 MB, bts.sparse 745.7 MB, bts.sparse 713.7 MB, bts.sparse 681.7 MB, bts.sparse 649.7 MB, bts.sparse 617.7 MB, bts.work 3840.0 MB, replay.slab 6464.0 MB, replay.regs 228.0 MB, replay.groups 2.6 MB, pcmm 891.6 MB, pcmm.weights 228.0 MB, pcmm.cts 576.0 MB, replay.side 2432.0 MB, ops 44.8 MB, rescale 257.4 MB, slack 256.0 MB, total 54814.5 MB
+[prefill] planned setup 52.2s; 396 refresh sites + 180 PCMM outputs (48 linears) = 576 bts; device free 25.30 GB
+[prefill] warm-up forward (other prompt) 17.56s
+[prefill] forward 0: wall 17.51s (0.137 s/tok), host issue 17.42s, served eeeeeeeeeeee, free 25.3 GB
+[prefill] per-position KL 0.000126 3.18e-05 3.27e-06 4.47e-06 4.64e-06 2.4e-05 1.37e-05 3.06e-05 2.01e-05 4.42e-05 1.13e-05 2.15e-05 1.45e-05 1.48e-05 1.56e-05 2.07e-05 1.29e-05 1.43e-05 1.76e-05 1.15e-05 1.24e-05 8.69e-06 1.53e-05 1.91e-05 2.19e-05 1.2e-05 1.13e-05 1.67e-05 9.77e-06 1.18e-05 1.39e-05 9.61e-06 7.42e-06 1.6e-05 9.29e-06 8.65e-06 9.84e-06 1.05e-05 9.25e-06 1.69e-05 1.27e-05 1.01e-05 1.23e-05 2.5e-05 1.05e-05 1.18e-05 9.45e-06 7.03e-06 1.31e-05 9.28e-06 1.85e-05 1.11e-05 1.57e-05 9.77e-06 8.72e-06 1.24e-05 1.77e-05 9.88e-06 1.12e-05 1.25e-05 1.29e-05 1.31e-05 0.000258 1.38e-05 9.65e-06 1.01e-05 1.48e-05 1.09e-05 1.35e-05 1.08e-05 1.94e-05 1.62e-05 1.2e-05 1.1e-05 1.07e-05 7.76e-06 1.31e-05 1.05e-05 5.15e-06 1.71e-05 1.33e-05 1.06e-05 1.6e-05 1.03e-05 8.44e-06 8.63e-06 1.55e-05 9.08e-06 2.55e-05 1.28e-05 1.07e-05 1.65e-05 8.72e-06 1.19e-05 1.24e-05 9.65e-06 1.05e-05 1.5e-05 1.31e-05 9.59e-06 1.28e-05 1.21e-05 1.52e-05 4.91e-06 9.61e-06 1.29e-05 1.47e-05 1.06e-05 1.13e-05 1.54e-05 8.8e-06 1.48e-05 1.87e-05 1.63e-05 9.29e-06 8.6e-06 1.33e-05 1.4e-05 1.01e-05 7.23e-06 1.06e-05 1.36e-05 1.19e-05 1.04e-05 1.47e-05 1.49e-05 1.21e-05 1.88e-05
+[pcmm] calls=96 keygen=0.2s linears=48 missing=[]; planned {'runs': 24, 'host_us': 34897413.912999995, 'launch_us': 0.0, 'captures': 0, 'replays': 0, 'eager': 24, 'capture_ms': 0.0, 'invalidations': 0, 'pairs': (232, 0), 'fused': 70370, 'graph_oom': 0, 'stc_evictions': 0, 'stc_misses': 25, 'stc_slots': 49, 'stc_keys_seen': 25, 'stc_high': [], 'stc_keys': [[4294967296, 6, 73835172], [0, 13, 53844006], [4294967296, 6, 73486148], [4294967296, 6, 73357859], [4294967296, 6, 73085316], [6, 13, 53844006], [5, 13, 53844006], [4, 13, 53844006], [2, 13, 53844006], [1, 13, 53844006], [7, 13, 53844006], [4294967296, 6, 70486148], [4294967296, 6, 73565659], [0, 13, 53835172], [3, 13, 53844006], [7, 13, 53486148], [4294967296, 6, 71486148], [4294967296, 6, 69486148], [4294967296, 6, 73844006], [5, 13, 53835172], [4294967296, 6, 72486148], [4294967296, 6, 72844006], [4294967296, 6, 75486148], [4294967296, 6, 74486148], [0, 13, 53486148]], 'bound': 12, 'group_bytes': 2775808, 'slab': 169}
+[prefill] SUMMARY T=128 wall=17.51s per_token=0.137s bts=576 top1=127/128 medianKL=1.241e-05 maxKL=0.0002581 free=[25.3]GB (setup 25.30) walls=[17.51] warmup=1
+[prefill] PASS
+[e2e] DEVICE CHEB_PACK_BTS=1 plan=bootstrap_placements/gpt2_prefill128_lnon
+[prefill] T=128 layers=12 cts=2 capture=None plan=bootstrap_placements/gpt2_prefill128_lnon
+[planned] 12 programs, 24 registers, 5138 plaintext keys = 1549 distinct (values, level) (1549 staged), 48 PCMM linears, rotation keys 87 (plan_rot_steps.json None); record 13.9 s, compile 7.3 s, session 22.9 s (keygen 4.4), setup total 31.8 s
+[planned] context 64.8 MB, ks_work 1664.0 MB, bconv_work 128.0 MB, scratch 512.0 MB, ct_pool 512.0 MB, ks.plans 3.8 MB, keys 8910.6 MB, keygen 32.0 MB, keys.level 54.0 MB, keygen.level 0.0 MB, bts.levelks 512.0 MB, ks.groups 0.0 MB, ks.regen_a 128.0 MB, ops 44.8 MB, rescale 257.4 MB, relin.rr 1.1 MB, pt_store 5762.5 MB, encode 3.5 MB, encrypt 0.0 MB, decrypt 13.5 MB, keys.secret 32.0 MB, bts.dense 8976.4 MB, bts.stc_first 6322.5 MB, bts.sparse 0.0 MB, bts.sparse 237.7 MB, bts.route 0.0 MB, bts.sparse 841.7 MB, bts.route 0.0 MB, bts.sparse 809.7 MB, bts.sparse 777.7 MB, bts.sparse 745.7 MB, bts.sparse 713.7 MB, bts.sparse 681.7 MB, bts.sparse 649.7 MB, bts.sparse 617.7 MB, bts.work 3840.0 MB, replay.slab 7488.0 MB, replay.regs 228.0 MB, replay.groups 2.7 MB, pcmm 891.6 MB, pcmm.weights 228.0 MB, pcmm.cts 576.0 MB, replay.side 2432.0 MB, ops 44.8 MB, rescale 257.4 MB, slack 256.0 MB, total 56254.8 MB
+[prefill] planned setup 53.0s; 510 refresh sites + 180 PCMM outputs (48 linears) = 690 bts; device free 23.90 GB
+[prefill] warm-up forward (other prompt) 20.49s
+[prefill] forward 0: wall 20.43s (0.160 s/tok), host issue 20.34s, served eeeeeeeeeeee, free 23.89 GB
+[prefill] per-position KL 0.0257 0.0549 0.00814 0.0189 0.0334 0.0867 0.137 0.0968 0.0575 0.0667 0.0367 0.325 0.0388 0.107 0.038 0.109 0.0895 0.0591 0.101 0.088 0.089 0.17 0.0646 0.126 0.0694 0.0954 0.149 0.197 0.0867 0.0323 0.0795 0.114 0.125 0.0909 0.107 0.0783 0.0899 0.0956 0.095 0.052 0.0699 0.0728 0.0771 0.0248 0.0764 0.0761 0.0789 0.0451 0.0546 0.0533 0.0258 0.0413 0.0651 0.0708 0.108 0.0886 0.0775 0.0649 0.0472 0.073 0.0807 0.0819 0.476 0.0923 0.0588 0.0845 0.0869 0.129 0.0872 0.0481 0.0566 0.0797 0.069 0.0594 0.0856 0.025 0.0563 0.0706 0.0317 0.0308 0.06 0.0515 0.0732 0.0941 0.0819 0.0599 0.0537 0.0345 0.0754 0.0684 0.0574 0.0552 0.196 0.0719 0.166 0.101 0.116 0.0285 0.0795 0.0675 0.0567 0.0792 0.134 0.209 0.103 0.0652 0.0811 0.0796 0.0869 0.0678 0.0507 0.159 0.0518 0.0649 0.0499 0.102 0.059 0.052 0.0679 0.12 0.0802 0.0664 0.12 0.0669 0.105 0.0492 0.0836 0.0734
+[pcmm] calls=96 keygen=0.2s linears=48 missing=[]; planned {'runs': 24, 'host_us': 40738556.798999995, 'launch_us': 0.0, 'captures': 0, 'replays': 0, 'eager': 24, 'capture_ms': 0.0, 'invalidations': 0, 'pairs': (232, 0), 'fused': 58116, 'graph_oom': 0, 'stc_evictions': 0, 'stc_misses': 25, 'stc_slots': 49, 'stc_keys_seen': 25, 'stc_high': [], 'stc_keys': [[4294967296, 6, 73835172], [0, 13, 53844006], [4294967296, 6, 73486148], [4294967296, 6, 73357859], [4294967296, 6, 73085316], [6, 13, 53844006], [5, 13, 53844006], [4, 13, 53844006], [2, 13, 53844006], [1, 13, 53844006], [7, 13, 53844006], [4294967296, 6, 70486148], [4294967296, 6, 73565659], [0, 13, 53835172], [3, 13, 53844006], [7, 13, 53486148], [4294967296, 6, 71486148], [4294967296, 6, 69486148], [4294967296, 6, 73844006], [5, 13, 53835172], [4294967296, 6, 72486148], [4294967296, 6, 72844006], [4294967296, 6, 75486148], [4294967296, 6, 74486148], [0, 13, 53486148]], 'bound': 12, 'group_bytes': 2797312, 'slab': 201}
+[prefill] SUMMARY T=128 wall=20.43s per_token=0.160s bts=690 top1=95/128 medianKL=0.07537 maxKL=0.4756 free=[23.89]GB (setup 23.90) walls=[20.43] warmup=1
+[prefill] FAIL

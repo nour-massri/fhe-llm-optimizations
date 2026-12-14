@@ -1,0 +1,37 @@
+[pk] build
+✏️ Setting installed package as editable
+🛠 Installed perseus-0.1.0
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+[packs] block_0: 3 packs over 6 of 25 placements
+[packs] block_10: 3 packs over 6 of 20 placements
+[packs] block_11: 5 packs over 10 of 27 placements
+[packs] block_1: 3 packs over 6 of 18 placements
+[packs] block_2: 3 packs over 6 of 23 placements
+[packs] block_3: 3 packs over 6 of 19 placements
+[packs] block_4: 5 packs over 10 of 30 placements
+[packs] block_5: 3 packs over 6 of 20 placements
+[packs] block_6: 3 packs over 6 of 20 placements
+[packs] block_7: 3 packs over 6 of 22 placements
+[packs] block_8: 2 packs over 4 of 17 placements
+[packs] block_9: 2 packs over 4 of 17 placements
+[packs] 38 packs over 76 placements: at most 38 fewer refreshes
+name, memory.total [MiB]
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB
+[pk] RUN base-graphs
+[prefill] forward 0: wall 6.37s (0.050 s/tok), host issue 5.78s, served rrrrrrrrrrrr, free 39.68 GB
+[prefill] forward 1: wall 6.36s (0.050 s/tok), host issue 0.00s, served rrrrrrrrrrrr, free 39.68 GB
+[prefill] forward 2: wall 6.36s (0.050 s/tok), host issue 0.00s, served rrrrrrrrrrrr, free 39.68 GB
+[prefill] SUMMARY T=128 wall=6.36s per_token=0.050s bts=576 top1=127/128 medianKL=1.287e-05 maxKL=0.0003112 free=[39.68, 39.68, 39.68]GB (setup 40.83) walls=[6.37, 6.36, 6.36] warmup=1
+[pk] RUN pack-graphs
+[planned] plan packs: 24 refreshes cover 48 placements (per block [2, 2, 3, 1, 4, 1, 1, 2, 1, 1, 1, 5])
+[prefill] forward 0: wall 6.35s (0.050 s/tok), host issue 5.76s, served rrrrrrrrrrrr, free 19.29 GB
+[prefill] forward 1: wall 6.35s (0.050 s/tok), host issue 0.00s, served rrrrrrrrrrrr, free 19.29 GB
+[prefill] forward 2: wall 6.35s (0.050 s/tok), host issue 0.00s, served rrrrrrrrrrrr, free 19.29 GB
+[prefill] SUMMARY T=128 wall=6.35s per_token=0.050s bts=552 top1=127/128 medianKL=1.272e-05 maxKL=0.0002992 free=[19.29, 19.29, 19.29]GB (setup 20.42) walls=[6.35, 6.35, 6.35] warmup=1
+[pk] RUN base-graphs-tail
+Traceback (most recent call last):
+RuntimeError: compile /orcd/scratch/orcd/011/iwk/plan-pack-graphs/run-base-graphs-tail x bootstrap_placements/gpt2_prefill128_lnoff: block_11: check block_11: 2600 error(s), first: node 261 Negate -> ["v_262"] (blk11.attn): rule rescale: top limb 0 has no 2 primes left to drop
+[pk] RUN pack-graphs-tail
+Traceback (most recent call last):
+RuntimeError: compile /orcd/scratch/orcd/011/iwk/plan-pack-graphs/run-pack-graphs-tail x bootstrap_placements/gpt2_prefill128_lnoff_pk: block_11: check block_11: 2600 error(s), first: node 261 Negate -> ["v_262"] (blk11.attn): rule rescale: top limb 0 has no 2 primes left to drop
+[pk] DONE

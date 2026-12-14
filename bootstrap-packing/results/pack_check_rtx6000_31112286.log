@@ -1,0 +1,119 @@
+name, memory.total [MiB]
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB
+warning: unused import: `build_evalmod`
+warning: unused variable: `k`
+warning: unused variable: `nq`
+warning: unused variable: `unit`
+    Finished `release` profile [optimized + debuginfo] target(s) in 29.89s
+[check] PC_PACK_CF=14 PC_PACK_AMP_B=20
+[pack] real: single 512 refresh of a (cf 14): 11.40 bits, out level 24
+[pack] real: single 512 refresh of b (cf 14): 15.71 bits, out level 24
+[pack] complex: single 512 refresh of a (cf 14): 11.56 bits, out level 24
+[pack] complex: single 512 refresh of b (cf 14): 16.39 bits, out level 24
+[pack] real deg2: inputs at level 48 deg 2
+[pack] complex deg2: inputs at level 48 deg 2
+[pack] real: X^32 roots: max ||z|-1| 3.37e-12, max |z_j + z_(j+512)| 5.25e-12, max |z_j - z_(j+1024)| 4.92e-12
+[pack] real: z = a + X^32 b before the refresh: 46.23 bits vs a + root * b; max |z| 20.627
+[pack] real: 1024 refresh (cf 15): 14.09 bits vs z before; out level 24 deg 2
+[pack] real: host unpack after the refresh: a 10.30 bits, b 14.63 bits
+[pack] real: X^(2N-32) z on the device: 43.34 bits vs z / root
+[pack] real: rot(z, 512) on the device: 35.40 bits vs z shifted
+[pack] real: device unpack: a 10.30 bits, b 14.63 bits; out level 28 deg 1
+[pack] complex: X^32 roots: max ||z|-1| 2.34e-13, max |z_j + z_(j+512)| 3.57e-13, max |z_j - z_(j+1024)| 2.99e-13
+[pack] complex: z = a + X^32 b before the refresh: 46.77 bits vs a + root * b; max |z| 28.539
+[pack] complex: 1024 refresh (cf 15): 14.56 bits vs z before; out level 24 deg 2
+[pack] complex: host unpack after the refresh: a 10.69 bits, b 15.39 bits
+[pack] complex: X^(2N-32) z on the device: 46.42 bits vs z / root
+[pack] complex: rot(z, 512) on the device: 35.89 bits vs z shifted
+[pack] complex: device unpack: a 10.69 bits, b 15.39 bits; out level 28 deg 1
+[pack] real deg2: inputs at level 48 deg 2
+[pack] real deg2: X^32 roots: max ||z|-1| 7.04e-11, max |z_j + z_(j+512)| 9.29e-11, max |z_j - z_(j+1024)| 1.12e-10
+[pack] real deg2: z = a + X^32 b before the refresh: 40.49 bits vs a + root * b; max |z| 15.470
+[pack] real deg2: 1024 refresh (cf 15): 13.90 bits vs z before; out level 24 deg 2
+[pack] real deg2: host unpack after the refresh: a 10.03 bits, b 14.31 bits
+[pack] real deg2: X^(2N-32) z on the device: 38.49 bits vs z / root
+[pack] real deg2: rot(z, 512) on the device: 35.00 bits vs z shifted
+[pack] real deg2: device unpack: a 10.03 bits, b 14.31 bits; out level 28 deg 1
+[pack] complex deg2: inputs at level 48 deg 2
+[pack] complex deg2: X^32 roots: max ||z|-1| 5.74e-12, max |z_j + z_(j+512)| 1.04e-11, max |z_j - z_(j+1024)| 9.33e-12
+[pack] complex deg2: z = a + X^32 b before the refresh: 40.81 bits vs a + root * b; max |z| 21.404
+[pack] complex deg2: 1024 refresh (cf 15): 14.22 bits vs z before; out level 24 deg 2
+[pack] complex deg2: host unpack after the refresh: a 10.38 bits, b 15.08 bits
+[pack] complex deg2: X^(2N-32) z on the device: 41.41 bits vs z / root
+[pack] complex deg2: rot(z, 512) on the device: 35.46 bits vs z shifted
+[pack] complex deg2: device unpack: a 10.38 bits, b 15.08 bits; out level 28 deg 1
+[check] PC_PACK_CF=14 PC_PACK_AMP_B=1
+[pack] real: single 512 refresh of a (cf 14): 11.40 bits, out level 24
+[pack] real: single 512 refresh of b (cf 14): 11.30 bits, out level 24
+[pack] complex: single 512 refresh of a (cf 14): 11.56 bits, out level 24
+[pack] complex: single 512 refresh of b (cf 14): 11.74 bits, out level 24
+[pack] real deg2: inputs at level 48 deg 2
+[pack] complex deg2: inputs at level 48 deg 2
+[pack] real: X^32 roots: max ||z|-1| 6.51e-11, max |z_j + z_(j+512)| 1.05e-10, max |z_j - z_(j+1024)| 9.85e-11
+[pack] real: z = a + X^32 b before the refresh: 42.82 bits vs a + root * b; max |z| 1.921
+[pack] real: 1024 refresh (cf 15): 10.48 bits vs z before; out level 24 deg 2
+[pack] real: host unpack after the refresh: a 10.42 bits, b 10.17 bits
+[pack] real: X^(2N-32) z on the device: 35.62 bits vs z / root
+[pack] real: rot(z, 512) on the device: 31.98 bits vs z shifted
+[pack] real: device unpack: a 10.42 bits, b 10.17 bits; out level 28 deg 1
+[pack] complex: X^32 roots: max ||z|-1| 4.50e-12, max |z_j + z_(j+512)| 7.15e-12, max |z_j - z_(j+1024)| 5.99e-12
+[pack] complex: z = a + X^32 b before the refresh: 43.21 bits vs a + root * b; max |z| 2.387
+[pack] complex: 1024 refresh (cf 15): 11.05 bits vs z before; out level 24 deg 2
+[pack] complex: host unpack after the refresh: a 10.85 bits, b 10.79 bits
+[pack] complex: X^(2N-32) z on the device: 39.16 bits vs z / root
+[pack] complex: rot(z, 512) on the device: 32.30 bits vs z shifted
+[pack] complex: device unpack: a 10.85 bits, b 10.79 bits; out level 28 deg 1
+[pack] real deg2: inputs at level 48 deg 2
+[pack] real deg2: X^32 roots: max ||z|-1| 1.40e-9, max |z_j + z_(j+512)| 1.86e-9, max |z_j - z_(j+1024)| 2.24e-9
+[pack] real deg2: z = a + X^32 b before the refresh: 37.07 bits vs a + root * b; max |z| 1.441
+[pack] real deg2: 1024 refresh (cf 15): 10.29 bits vs z before; out level 24 deg 2
+[pack] real deg2: host unpack after the refresh: a 9.86 bits, b 10.00 bits
+[pack] real deg2: X^(2N-32) z on the device: 30.80 bits vs z / root
+[pack] real deg2: rot(z, 512) on the device: 31.57 bits vs z shifted
+[pack] real deg2: device unpack: a 9.86 bits, b 10.00 bits; out level 28 deg 1
+[pack] complex deg2: inputs at level 48 deg 2
+[pack] complex deg2: X^32 roots: max ||z|-1| 1.15e-10, max |z_j + z_(j+512)| 2.08e-10, max |z_j - z_(j+1024)| 1.87e-10
+[pack] complex deg2: z = a + X^32 b before the refresh: 37.24 bits vs a + root * b; max |z| 1.790
+[pack] complex deg2: 1024 refresh (cf 15): 10.74 bits vs z before; out level 24 deg 2
+[pack] complex deg2: host unpack after the refresh: a 10.55 bits, b 10.54 bits
+[pack] complex deg2: X^(2N-32) z on the device: 34.48 bits vs z / root
+[pack] complex deg2: rot(z, 512) on the device: 31.87 bits vs z shifted
+[pack] complex deg2: device unpack: a 10.55 bits, b 10.54 bits; out level 28 deg 1
+[check] PC_PACK_CF=15 PC_PACK_AMP_B=20
+[pack] real: single 512 refresh of a (cf 15): 9.83 bits, out level 24
+[pack] real: single 512 refresh of b (cf 15): 14.51 bits, out level 24
+[pack] complex: single 512 refresh of a (cf 15): 11.01 bits, out level 24
+[pack] complex: single 512 refresh of b (cf 15): 15.32 bits, out level 24
+[pack] real deg2: inputs at level 48 deg 2
+[pack] complex deg2: inputs at level 48 deg 2
+[pack] real: X^32 roots: max ||z|-1| 3.37e-12, max |z_j + z_(j+512)| 5.25e-12, max |z_j - z_(j+1024)| 4.92e-12
+[pack] real: z = a + X^32 b before the refresh: 46.23 bits vs a + root * b; max |z| 20.627
+[pack] real: 1024 refresh (cf 16): 13.21 bits vs z before; out level 24 deg 2
+[pack] real: host unpack after the refresh: a 9.23 bits, b 13.79 bits
+[pack] real: X^(2N-32) z on the device: 43.34 bits vs z / root
+[pack] real: rot(z, 512) on the device: 35.41 bits vs z shifted
+[pack] real: device unpack: a 9.23 bits, b 13.79 bits; out level 28 deg 1
+[pack] complex: X^32 roots: max ||z|-1| 2.34e-13, max |z_j + z_(j+512)| 3.57e-13, max |z_j - z_(j+1024)| 2.99e-13
+[pack] complex: z = a + X^32 b before the refresh: 46.77 bits vs a + root * b; max |z| 28.539
+[pack] complex: 1024 refresh (cf 16): 13.70 bits vs z before; out level 24 deg 2
+[pack] complex: host unpack after the refresh: a 9.88 bits, b 14.20 bits
+[pack] complex: X^(2N-32) z on the device: 46.41 bits vs z / root
+[pack] complex: rot(z, 512) on the device: 35.87 bits vs z shifted
+[pack] complex: device unpack: a 9.88 bits, b 14.20 bits; out level 28 deg 1
+[pack] real deg2: inputs at level 48 deg 2
+[pack] real deg2: X^32 roots: max ||z|-1| 7.04e-11, max |z_j + z_(j+512)| 9.29e-11, max |z_j - z_(j+1024)| 1.12e-10
+[pack] real deg2: z = a + X^32 b before the refresh: 40.49 bits vs a + root * b; max |z| 15.470
+[pack] real deg2: 1024 refresh (cf 16): 12.75 bits vs z before; out level 24 deg 2
+[pack] real deg2: host unpack after the refresh: a 9.07 bits, b 13.06 bits
+[pack] real deg2: X^(2N-32) z on the device: 38.50 bits vs z / root
+[pack] real deg2: rot(z, 512) on the device: 35.00 bits vs z shifted
+[pack] real deg2: device unpack: a 9.07 bits, b 13.06 bits; out level 28 deg 1
+[pack] complex deg2: inputs at level 48 deg 2
+[pack] complex deg2: X^32 roots: max ||z|-1| 5.74e-12, max |z_j + z_(j+512)| 1.04e-11, max |z_j - z_(j+1024)| 9.33e-12
+[pack] complex deg2: z = a + X^32 b before the refresh: 40.81 bits vs a + root * b; max |z| 21.404
+[pack] complex deg2: 1024 refresh (cf 16): 13.22 bits vs z before; out level 24 deg 2
+[pack] complex deg2: host unpack after the refresh: a 9.38 bits, b 13.77 bits
+[pack] complex deg2: X^(2N-32) z on the device: 41.41 bits vs z / root
+[pack] complex deg2: rot(z, 512) on the device: 35.45 bits vs z shifted
+[pack] complex deg2: device unpack: a 9.38 bits, b 13.77 bits; out level 28 deg 1
+[check] DONE

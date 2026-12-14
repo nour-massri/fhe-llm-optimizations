@@ -51,6 +51,35 @@ def verify_rounds():
     return dec["s_per_token"]
 
 
+def decode_log(name):
+    lines = (RES / name).read_text().splitlines()
+    gpu = next(l.split("gpu=")[1].split(",")[0] for l in lines if "gpu=" in l)
+    summary = next(l for l in lines if "SUMMARY" in l)
+    fields = dict(f.split("=", 1) for f in summary.split()[2:] if "=" in f)
+    tokens = [int(l.split("top1=")[1].split()[0]) for l in lines if l.startswith("[llama] pos")]
+    return gpu, float(fields["steady_median_s"]), fields["top1"], tokens
+
+
+def drafter_approximations():
+    print("\nDrafter tokens per round at block 10, prompts capped at 128 tokens, 384 new tokens")
+    m = load("drafter_approximations.json")
+    n = load("drafter_noise.json")
+    sites = m["mirror_sites"]["m_llama"]
+    print(f"  approximated sites: {len(sites)}, inputs outside the fitted range "
+          f"{sum(v[0] for v in sites.values())}, non-finite {sum(v[2] for v in sites.values())}")
+    cols = [("exact", m, "s0"), ("Llama approx", m, "m_llama"), ("wide approx", m, "m_wide")]
+    cols += [(f"noise {s}", n, f"s{s}") for s in ("0.001", "0.01", "0.03", "0.1")]
+    print(f"  {'dataset':<11}" + "".join(f"{c[0]:>14}" for c in cols))
+    same, drop = True, 0.0
+    for ds in m["datasets"]:
+        taus = [d["datasets"][ds]["tau"][f"b10_v128256_{k}_m10"] for _, d, k in cols]
+        same &= all(abs(t - taus[0]) < 0.01 for t in taus[1:3])
+        drop = max(drop, n["datasets"][ds]["tau"]["b10_v128256_s0_m10"] - taus[-1])
+        print(f"  {ds:<11}" + "".join(f"{t:>14.2f}" for t in taus))
+    print(f"  approximations change tokens per round by less than 0.01: {same}; largest drop at 10% noise {drop:.3f}")
+    return same
+
+
 def round_h200(t_decode):
     d = load("round_h200.json")
     if d is None:
@@ -78,12 +107,19 @@ def round_h200(t_decode):
         groups[key] = groups.get(key, 0.0) + s
     for k, s in groups.items():
         print(f"    {k:<20}{s:7.2f} s  {100 * s / last['round_s']:5.1f}%")
-    print(f"  break-even tokens per round vs {t_decode:.2f} s/token: {last['round_s'] / t_decode:.1f}")
     print(f"  setup {d['setup_s']:.1f} s, compile {d['compile_s']:.1f} s")
+    gpu, t_h200, top1, base = decode_log("decode_h200_32992881.log")
+    toks = [t for r in d["rounds"] for t in r["tokens"]]
+    print(f"  token-by-token decode on the same {gpu}: {t_h200:.2f} s/token, top-1 {top1}, "
+          f"first tokens {base[:5]}, round tokens are its prefix: {base[:len(toks)] == toks}")
+    for name, t in ((gpu, t_h200), ("RTX PRO 6000", t_decode)):
+        print(f"  break-even tokens per round vs {t:.2f} s/token ({name}): {last['round_s'] / t:.1f}")
+    return base[:len(toks)] == toks
 
 
 if __name__ == "__main__":
     ok = block_sweep()
     t = verify_rounds()
-    round_h200(t)
+    ok &= drafter_approximations()
+    ok &= round_h200(t) is not False
     sys.exit(0 if ok else 1)
