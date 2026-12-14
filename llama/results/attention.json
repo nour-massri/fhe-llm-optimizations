@@ -892,8 +892,8 @@
   },
   "entry_bcus": {
     "maximum_order": {
-      "control": 0,
-      "candidate": 0
+      "control": 128,
+      "candidate": 128
     },
     "ordinary_qk": {
       "control": 0,

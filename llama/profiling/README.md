@@ -1,43 +1,42 @@
-# Profiling Llama prefill
+# Profiling encrypted inference · Section 3
 
-## Full model
+We ran all 32 blocks of Llama 3.1 8B on an NVIDIA L40S with a ring degree of 65,536, 32,768 complex slots and 32-bit residues. The server handles groups of four blocks, passing RNS ciphertexts between the eight stages without decryption. Section 4 uses the [same prompt and model](../) for isolated attention.
 
-Use the [Llama setup requirements](../) and run these commands from the repository root. The `--model` option also builds Cerium’s native helpers and prepares weights for all 32 blocks. Allow space for the packed weights, compiled kernels and traces.
+## Inspect the measurements
+
+Run `./llama/run.sh check` from the repository root to verify the saved data and generate `llama/build/report/profile.csv`. The table below shows the two dense runs in Figure 4. Each length was measured once, without controlling the host cache.
+
+| Tokens | Wall time (s) | Weight staging (s) | Encrypted compute (s) | Preparation (s) | Other (s) | Peak (GiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 3,209.50 | 1,888.70 | 976.64 | 269.89 | 74.27 | 44.39 |
+| 1,024 | 20,270.22 | 1,703.96 | 17,952.87 | 511.10 | 102.29 | 44.39 |
+
+[Online wall time](../results/pipeline.json) runs from token IDs to the first logits, including encryption, transfers, decryption and the plaintext output head. Profiling uses separate executions. At 128 tokens, the [GPU event durations](../results/operator-all32.csv) sum to 1,002.32 s. Counting overlapping intervals once gives 947.97 s. Of 5,888 vector bootstraps, 4,096 occurred in [softmax](../results/softmax-phases-all32.csv).
+
+Rotation keys, encoded weights and basis conversion buffers accounted for 31.6 GiB at the [128-token peak](../results/memory-at-prefill-peak.csv). We estimate GPU backing for managed weights by observing the memory released during teardown. The 1,024-token dense and streamed schedules both peaked at 44.39 GiB. [Both exhausted GPU memory](../results/capacity.json) at 1,536 tokens. All eight archived full-model runs had large hidden-state errors, so these measurements describe cost only.
+
+## Run on a GPU
+
+With the [setup requirements](../#run-the-experiments-on-an-l40s) in place, run
 
 ```sh
-./llama/setup.sh --model
-./llama/run.sh profile
+./llama/reproduce.sh model
 ```
 
-The profiler processes 128 tokens in eight stages of four blocks each. It passes ciphertexts between stages without decryption. The two runs write separate summaries under `llama/build/profile/`.
+This builds Cerium, prepares weights and saves a timestamped directory under `llama/build/`. After setup, `./llama/run.sh model` runs the same measurements in `llama/build/model/`. The shorter `./llama/run.sh profile` runs only the instrumented 128-token passes in `llama/build/profile/`.
 
-- `time/time32-summary.json` reports summed GPU event time and time with overlaps counted once.
-- `memory/memory32-summary.json` reports simultaneous allocations and sampled device use. Releasing allocations in stages estimates GPU backing for managed weights.
+| Output within the model directory | What it measures |
+| --- | --- |
+| `time/time32-summary.json` and `time/operator-all32.csv` | Summed GPU events, active time, nested bootstrap calls and operator costs |
+| `memory/memory32-summary.json` and `memory/memory-at-prefill-peak.csv` | Simultaneous allocations and memory ownership at the peak |
+| `online/profile.csv` | Separate uninstrumented timings for dense 128 and both 1,024-token schedules |
+| `online/context-*/measurement.json` | Per-stage timings, sampled memory and hidden-state errors against FP64 circuit and ordinary FP32 references |
 
-These runs measure execution cost. All saved full-model runs had large hidden-state errors.
-
-## Longer prompts
-
-After profiling, use `./llama/run.sh shell` to open the GPU container. Run these commands inside it to compare dense and streaming schedules at 1,024 tokens.
-
-```sh
-stage="$PWD/build/profile"
-for schedule in dense streaming; do
-    regs=16384
-    if [ "$schedule" = streaming ]; then regs=8192; fi
-    build="$stage/context-build-4-8-$schedule"
-    python profiling/full_program.py --root "$CERIUM_ROOT" --output "$build" \
-        --tiles 8 --layers 4 --schedule "$schedule" --vregs "$regs" --reusable
-    bash profiling/build_functions.sh "$CERIUM_ROOT" "$build"
-done
-python profiling/full_model.py --root "$CERIUM_ROOT" --stage "$stage" \
-    --fixture "$stage/prefix.npz" --output build/full-1024 --contexts 1024 \
-    --layers 32 --chunk-layers 4 --schedules dense streaming --reusable --share-immutable --warmups 0
-```
+The instrumented and online passes use one synchronized evaluation per case and no warmup. We measure accuracy after timing. The online runner omits the historical 256- and 512-token sweeps and the out-of-memory cases.
 
 ## Cached attention
 
-This pilot keeps encrypted keys and values across two attention calls with 128 and 129 visible tokens. Run it in the same shell.
+This pilot keeps encrypted keys and values across two attention calls with 128 and 129 visible tokens. After `./llama/run.sh profile`, open the container with `./llama/run.sh shell` and run the following commands there.
 
 ```sh
 cache="$PWD/build/cache-code"
@@ -49,12 +48,8 @@ for key in 0 1 2; do
 done
 ```
 
-## Native attention traces
+## Isolated attention traces
 
-Each schedule runs once without warmup, then again for a separate CUDA trace. The memory window includes output retrieval.
+After setup, run `./llama/run.sh traces` from the repository root. Each case runs once without warmup and again for a separate CUDA trace. The memory window includes output retrieval. Under `llama/build/traces/`, see `dense/trace.json`, `streaming/trace.json` and `repacked/trace.json` for the event sums and interval unions. The native dense and streaming cases also produce allocation ledgers.
 
-```sh
-for schedule in dense streaming; do
-    bash profiling/run_attention.sh "$schedule" "$CERIUM_ROOT" build/profile/prefix.npz "build/profile-$schedule"
-done
-```
+The native entry functions reserve 16,384 and 4,096 virtual registers. Including nested helpers, the respective pools contain 24,576 and 12,288 registers (6 and 3 GiB). Bootstraps and score products account for 81.1% of summed dense GPU time. In the separate repacked trace, conversion kernels take 1.397 s and the ordinary matrix kernel takes 44.909 s.

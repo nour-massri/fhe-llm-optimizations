@@ -4,30 +4,27 @@ We study the cost of processing encrypted prompts and generating tokens. This re
 
 | Experiment | What we measure | Directory |
 | --- | --- | --- |
-| Llama 3.1 8B | Prefill time, GPU memory and attention error | [Profiling](llama/profiling/) · [Attention](llama/) |
+| Llama 3.1 8B | Prefill time, GPU memory and attention error | [§3 Profiling](llama/profiling/) · [§4 Attention](llama/) |
 | GPT-2 | Effect of packing sparse bootstrap inputs on bootstrap count, prefill time and memory | [Bootstrap packing](bootstrap-packing/) |
 | Speculative decoding | Tokens per round by block size, encrypted verification time and a non-interactive encrypted round | [Speculative decoding](speculative-decoding/) |
 
-## Check the Llama results
+## Reproduce the Llama results (Sections 3 and 4)
 
-Run this from the repository root with Python 3.9 or later. It checks the saved measurements and writes 13 paired comparisons to `llama/build/saved.csv`. No GPU or model download is needed.
+From the repository root, run the following command with Python 3.9 or newer. It checks the [saved measurements](llama/results/) and rebuilds the tables in `llama/build/report/` without a GPU, model weights or network access.
 
 ```sh
 ./llama/run.sh check
 ```
 
-## Run encrypted attention
-
-On Linux with an NVIDIA L40S, GPU-enabled Docker and [Llama 3.1 8B access](https://huggingface.co/meta-llama/Llama-3.1-8B), set `HF_TOKEN` in your shell. Then run the following commands.
+For fresh encrypted runs, use Linux, an NVIDIA L40S, GPU-enabled Docker and [Llama 3.1 8B access](https://huggingface.co/meta-llama/Llama-3.1-8B). Set `HF_TOKEN` in your shell. The script builds Cerium, prepares the model and runs both sections. See the [Llama guide](llama/) for resource requirements, individual experiments and output paths.
 
 ```sh
-./llama/setup.sh
-./llama/run.sh
+./llama/reproduce.sh
 ```
 
-The default run compares two attention circuits on three keys and writes `llama/build/combined/summary.csv`. See the [Llama guide](llama/) for the other comparisons and the [profiling guide](llama/profiling/) for full-model runs.
+At 1,024 tokens, all three first-block attention circuits passed the 1% error check on **three of six keys**. On those keys, median time fell from **403.37 s** for streaming to **196.55 s** with merging and repacking, then **180.11 s** with self scores and alternating merges. All three circuits failed globally on the other keys. The runner retains failures and returns status 2 after completing the experiments if any attention result misses the limit.
 
-In isolated attention at 1,024 tokens, the median time fell from **403.82 s to 196.71 s**. All six evaluations met the 1% error limit. The full-model runs had large numerical errors, so these results do not establish an end-to-end speedup.
+At 2,048 tokens, streaming reduced isolated attention memory by **33%**. Across all 32 blocks, both schedules peaked at **44.39 GiB** at 1,024 tokens. Large hidden-state errors prevent an end-to-end speedup claim.
 
 ## Authors
 

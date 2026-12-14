@@ -40,6 +40,7 @@ def main():
     parser.add_argument("--schedules", nargs="+", choices=("dense", "streaming"), default=["dense", "streaming"])
     parser.add_argument("--flat-case", action="store_true")
     parser.add_argument("--profile", action="store_true")
+    parser.add_argument("--check-circuit", action="store_true", help="Evaluate the FP64 circuit after timing")
     args = parser.parse_args()
     if args.chunk_layers and args.layers % args.chunk_layers:
         parser.error("Layer count must divide into complete encrypted stages")
@@ -309,6 +310,12 @@ def main():
                     raise RuntimeError("Too few independent online device-memory samples")
                 report.update(peak_device_mib=max(evaluation), process_peak_device_mib=max(used for _, used in samples),
                               memory_samples=len(evaluation), memory_sampler="independent nvidia-smi, 20 ms requested")
+                if args.check_circuit:
+                    with torch.no_grad():
+                        expected = full_reference.hidden(state, torch.from_numpy(all_tokens[:length]),
+                                                         args.layers, params, eps, circuit=True).numpy()
+                    checks["hidden_vs_fp64_circuit"] = residual(decoded_last, expected)
+                    checks["fp64_circuit_vs_ordinary"] = residual(expected, references[length].numpy())
                 (output / "measurement.json").write_text(json.dumps(report, indent=2) + "\n")
                 if not args.chunk_layers:
                     del functions, program

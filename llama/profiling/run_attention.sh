@@ -9,15 +9,17 @@ cerium=$(cd "$2" && pwd)
 mkdir "$4"
 run=$(cd "$4" && pwd)
 export TZ=UTC
+entry=4096
 registers=12288
 if [[ "$1" == dense ]]; then
+    entry=16384
     registers=24576
 fi
 gcc -O2 -g -Wall -Wextra -shared -fPIC "$here/cuda_allocations.c" -o "$run/cuda_allocations.so" -ldl -pthread
 status=0
 CERIUM_ALLOCATION_LEDGER="$run/allocations.tsv" LD_PRELOAD="$run/cuda_allocations.so" \
     python "$here/../attention/run.py" --cerium "$cerium" --fixture "$3" --case native \
-        --schedule "$1" --context 1024 --entry-vregs "$registers" --profile --warmups 0 \
+        --schedule "$1" --context 1024 --entry-vregs "$entry" --profile --warmups 0 \
         --repeats 1 --output "$run/case" || status=$?
 if [[ "$status" != 0 && ! -f "$run/case/result/measurement.json" ]]; then
     exit "$status"

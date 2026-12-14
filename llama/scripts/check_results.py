@@ -1,4 +1,4 @@
-"""Check the archived numerical comparisons and optionally redraw their main panels."""
+"""Rebuild the report tables and optionally plot storage and operator costs."""
 
 import argparse
 import csv
@@ -7,7 +7,7 @@ import math
 from statistics import median
 from pathlib import Path
 
-RESULTS = Path(__file__).resolve().parents[1] / "results"
+from check_report import RESULTS, check_attention, check_profile
 
 
 def load(name):
@@ -104,8 +104,6 @@ def check_eligible(eligible):
     for trial in (1, 3):
         errors = pairs[trial]["arms"]["eligible"]["matched"]["per_head"]
         assert [i for i, error in enumerate(errors) if error > limit] == [19]
-        print(f"Self-fill trial {trial} failed on head 19 ({errors[19]:.3%}).")
-    print("Self-fill passed 2 of 4 trials.")
 
 
 def check_combined(attention):
@@ -121,7 +119,6 @@ def check_combined(attention):
         assert (pair["baseline_peak_mib"], pair["candidate_peak_mib"]) == (25057, 23483)
     times = [median(pair[f"{arm}_seconds"] for pair in pairs) for arm in ("baseline", "candidate")]
     assert [round(t, 2) for t in times] == [403.82, 196.71]
-    print(f"Combined attention: {times[0]:.2f} s → {times[1]:.2f} s. All six evaluations passed.")
 
 
 def comparisons(preliminary, attention, eligible):
@@ -224,7 +221,6 @@ def main():
     assert sum(int(row["bootstrap_calls"]) for row in operators) == model["time"]["bootstrap_calls"]
     assert math.isclose(sum(float(row["inclusive_gpu_seconds"]) for row in operators),
                         model["time"]["event_seconds"], rel_tol=1e-8)
-    print("Checked eight model stages and the cache measurements.")
     path = RESULTS.parent / "build/saved.csv"
     path.parent.mkdir(exist_ok=True)
     rows = list(comparisons(preliminary, attention, eligible))
@@ -233,7 +229,13 @@ def main():
         writer.writerow(["comparison", "trial", "control_s", "variant_s",
                          "control_peak_mib", "variant_peak_mib", "pair_status"])
         writer.writerows(rows)
-    print(f"Wrote {len(rows)} saved comparisons to {path}")
+    print(f"Verified {len(rows)} earlier pairs separately and wrote {path.name}.")
+    out = path.parent / "report"
+    out.mkdir(exist_ok=True)
+    print("\nSections 3 and 4")
+    check_profile(out, model, capacity, load("pipeline.json"), operators)
+    check_attention(out, attention, preliminary, load("figure9.json"), load("replays.json"))
+    print(f"Verified report tables in {out}")
     if args.plot:
         draw(args.plot, preliminary, operators)
 

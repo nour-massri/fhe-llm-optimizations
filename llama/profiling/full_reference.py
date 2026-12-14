@@ -1,4 +1,4 @@
-"""Ordinary FP32 Llama reference using the pinned checkpoint and global RoPE."""
+"""Ordinary FP32 and approximate FP64 Llama references with global RoPE."""
 
 
 def hidden(state, tokens, layers, params, eps, circuit=False):
@@ -27,7 +27,9 @@ def hidden(state, tokens, layers, params, eps, circuit=False):
         v = v.transpose(0, 1)
         if circuit:
             from clear_reference import attention
-            attended = torch.from_numpy(attention(q.numpy(), k.numpy(), v.numpy(), length, stable=True)[0])
+            matched, _ = attention(q.numpy(), k.numpy(), v.numpy(), length,
+                                   stable=True, corrected_sign=True)
+            attended = torch.from_numpy(matched)
         else:
             attended = F.scaled_dot_product_attention(q, k.repeat_interleave(4, dim=0),
                                                        v.repeat_interleave(4, dim=0), is_causal=True)

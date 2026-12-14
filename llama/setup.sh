@@ -34,7 +34,8 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$cerium:$cerium" -w "$cerium" \
         if [[ -x "$1/bin/python" ]]; then
             "$1/bin/python" -c "import sys; assert sys.version_info[:2] == (3, 12), \"Cerium needs a Python 3.12 environment\""
         else
-            python3.12 -m venv "$1"
+            # The remappable-weight script checks bin/python3 on the host, outside Docker.
+            python3.12 -m venv --copies "$1"
         fi
         "$1/bin/python" -m pip install --no-cache-dir -r requirements.txt pyarrow==26.0.1
     ' _ "$venv"

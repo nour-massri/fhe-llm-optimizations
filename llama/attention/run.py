@@ -27,8 +27,10 @@ ORDER = np.arange(32).reshape(4, 2, 4).transpose(0, 2, 1).ravel()
 # Recorded entry BCUs, ordinary QK, tile-first max, later inverse steps, denominator ×8, centered lift.
 CASES = {
     "native": (128, False, False, 12, False, False),
-    "max-control": (0, False, False, 18, False, True),
-    "reordered": (0, False, True, 18, False, True),
+    "centered": (128, False, False, 12, False, True),
+    "rounded": (0, True, True, 18, True, True),
+    "max-control": (128, False, False, 18, False, True),
+    "reordered": (128, False, True, 18, False, True),
     "qk-control": (0, False, False, 12, False, True),
     "ordinary-qk": (0, True, False, 12, False, True),
     "baseline": (128, False, False, 12, True, True),
@@ -50,6 +52,11 @@ def compile_program(llama, args, compiled):
         source = Path(__file__).resolve().parents[1] / "runtime" / "center_bootstrap.py"
         subprocess.run([sys.executable, str(source), "--cerium", str(args.cerium),
                         "--output", str(generated / "centered"), "--jobs", str(args.jobs)], check=True)
+    if args.case == "rounded":
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runtime"))
+        import round_rescale
+        if not round_rescale.HELPERS.issubset(functions):
+            raise ValueError("Missing comparator helpers")
     for name, function in functions.items():
         folder = generated / name
         if name == BOOTSTRAP and args.centered:
@@ -65,6 +72,8 @@ def compile_program(llama, args, compiled):
             llama.cerium_compile_function(function, 1, registers, bcus, str(generated) + "/")
             make = ["make", "-C", str(args.cerium / "benchmarks/llama"), f"FNAME={name}",
                     f"DIR={folder}", "CUDA_ARCHITECTURES=89", "CXX=g++-12"]
+            if args.case == "rounded" and name in round_rescale.HELPERS:
+                make.append(f"CERIUM_KERNELS_PATH={round_rescale.patch(args.cerium, folder)}")
             subprocess.run([*make, "build_dir", "output_dir"], check=True)
             subprocess.run([*make, "-j", str(args.jobs), "all"], check=True)
         target = compiled / name
@@ -135,13 +144,14 @@ def main():
     parser.add_argument("--case", choices=CASES, default="combined")
     parser.add_argument("--context", type=int, default=1024)
     parser.add_argument("--schedule", choices=("dense", "streaming"), default="streaming")
-    parser.add_argument("--key", type=int, choices=range(4), default=0)
+    parser.add_argument("--key", type=int, choices=range(10), default=0)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--entry-vregs", type=int, default=4096)
     parser.add_argument("--repeats", type=int)
     parser.add_argument("--warmups", type=int)
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--compile-only", action="store_true")
+    parser.add_argument("--program", type=Path, help="Cache a pristine build within this experiment")
     parser.add_argument("--compact-metadata", type=Path, help="Shared entry program_inputs for the copied-K/V arm")
     replay = parser.add_mutually_exclusive_group()
     replay.add_argument("--save-inputs", type=Path, help="Save serialized operands for the paired schedule")
@@ -156,8 +166,10 @@ def main():
     args.trimmed_qk = args.case == "trimmed-qk"
     if args.copied_kv and not args.compile_only and args.compact_metadata is None:
         parser.error("The copied-K/V arm needs the shared arm's --compact-metadata file")
-    if (args.save_inputs or args.replay_inputs) and args.case != "baseline":
-        parser.error("Serialized replay uses the baseline circuit in both schedules")
+    if (args.save_inputs or args.replay_inputs) and args.case not in (
+        "baseline", "native", "centered", "combined", "rounded"
+    ):
+        parser.error("Unsupported replay circuit")
     args.cerium = args.cerium.resolve()
     args.output = args.output.resolve()
     args.blocks = args.context // 128
@@ -177,7 +189,20 @@ def main():
 
     args.output.mkdir(parents=True)
     compiled = args.output / "compiled"
-    entry = compile_program(llama, args, compiled)
+    if args.program:
+        config = {k: getattr(args, k) for k in ("case", "schedule", "context", "entry_vregs", "entry_bcus")}
+        manifest = args.program / "config.json"
+        if not args.program.exists():
+            args.program.mkdir(parents=True)
+            entry = compile_program(llama, args, args.program / "compiled")
+            manifest.write_text(json.dumps({"entry": entry, "config": config}))
+        cached = json.loads(manifest.read_text())
+        if cached["config"] != config:
+            raise ValueError("Cached build does not match this circuit")
+        entry = cached["entry"]
+        shutil.copytree(args.program / "compiled", compiled)
+    else:
+        entry = compile_program(llama, args, compiled)
     if args.compile_only:
         return 0
 
@@ -216,7 +241,11 @@ def main():
     global_error = residual(decoded, matched)
     head_errors = [residual(a, b) for a, b in zip(decoded, matched)]
     worst_head = max(item["relative_l2"] for item in head_errors)
-    passed = max(global_error["relative_l2"], worst_head) <= 0.01
+    passed = all(0 <= item["relative_l2"] <= 0.01 for item in [global_error, *head_errors])
+    if args.case in ("combined", "rounded") and (args.save_inputs or args.replay_inputs):
+        magnitudes = np.abs(decoded[ORDER]).reshape(16, 2, args.blocks, 128, 128)
+        damaged = magnitudes.max(axis=(1, 3, 4)) > 1e20
+        report["corrupted_by_tile"] = damaged.sum(axis=0).tolist()
 
     @lru_cache(None)
     def calls(name):

@@ -1,0 +1,53 @@
+{
+  "fixture_sha256": "9f8743252a7f4ba536bc03d53cbcf3cac4af078762153484b5b808644124711a",
+  "bootstrap": {
+    "context": 128,
+    "trial": 1,
+    "source_sha256": "ee4fb7237d3ba3765bcdbff3f4e6ea03cbed49ae15a632ffe53aeb2c388da6cd",
+    "matched_relative_l2": {
+      "native": 0.11322007258791875,
+      "centered": 0.0030728408329848316
+    }
+  },
+  "comparator": {
+    "context": 1024,
+    "trial": 5,
+    "case": "combined",
+    "threshold": 1e+20,
+    "outputs_per_tile": 16,
+    "original": {
+      "measurement_sha256": "fcd4d2ff0967468a9ba612dfc5dce6d16ca1e91bbe3c7e34d1ef9ade3fa05109",
+      "decoded_npy_sha256": "766f629ea897b112b1f5d9480f85dd66c8289d1816c9bc0ede077ec9a79ef0c4",
+      "corrupted_by_tile": [
+        14,
+        16,
+        16,
+        16,
+        16,
+        12,
+        14,
+        16
+      ],
+      "relative_l2": 6.792249903943279e+28,
+      "worst_head_relative_l2": 7.977088174609151e+29,
+      "status": "fail"
+    },
+    "nearest": {
+      "measurement_sha256": "adb6af18741eff7702e3d93497bb02a9ac76e6d25f96abd3621802a14d53491a",
+      "decoded_npy_sha256": "fc9f448232190b13ca98c23fb2cb4933b739d4c020e4b0f34017da0b85fa8a27",
+      "corrupted_by_tile": [
+        0,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "relative_l2": 1.2407752956898313e+28,
+      "worst_head_relative_l2": 5.748234256936026e+28,
+      "status": "fail"
+    }
+  }
+}

@@ -115,9 +115,9 @@ def main():
     runtime = args.root / "cerium/runtime"
     for pattern in ("*.h", "*.hpp", "*.cuh"):
         for original in runtime.rglob(pattern):
-            target = source / original.relative_to(args.root)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(original, target)
+            header = source / original.relative_to(args.root)
+            header.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(original, header)
     pointer_header = source / "cerium/runtime/cuda/device_pointer.h"
     text = pointer_header.read_text()
     marker = "  inline T *get() { return ptr_.get(); }"
