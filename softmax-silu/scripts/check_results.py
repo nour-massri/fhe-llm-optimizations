@@ -4,7 +4,6 @@
 """
 
 import json
-import math
 import statistics
 from pathlib import Path
 
@@ -82,13 +81,13 @@ def check_quality(quality):
 
     assert (delta(quality["softcap_floor_c12k256"], base, 128), delta(quality["softcap_floor_c12k256"], base, 512)) == (0.9, 2.3)
     stack = quality["softcap_floor_plus_silu"]
-    assert delta(stack, base, 128) == -0.4 and math.isinf(stack["ppl512"])
+    assert delta(stack, base, 128) == -0.4 and stack["ppl512"] is None
     exact = base["exact"]
     assert (delta(quality["bilinear_glu_20k"], exact, 128), delta(quality["bilinear_glu_20k"], exact, 512)) == (43.8, 42.3)
     assert (delta(quality["ffn_pruned_equal_cost_5k"], exact, 128), delta(quality["ffn_pruned_equal_cost_5k"], exact, 512)) == (148.8, 150.0)
     heads = quality["fixed_heads_8_groups_zero_shot"]
     assert (delta(heads, base_zero, 128), delta(heads, base_zero, 512)) == (5.4, 6.8)
-    assert math.isinf(quality["sigmoid_attention"]["ppl128"])
+    assert quality["sigmoid_attention"]["ppl128"] is None
 
 
 check_gpus(RESULTS["gpu_scaling"])

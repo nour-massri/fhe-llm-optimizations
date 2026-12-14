@@ -328,7 +328,8 @@
    "phase": "ft",
    "mode": "he",
    "ppl128": 16.70703921682636,
-   "ppl512": Infinity
+   "ppl512": null,
+   "diverged": "ppl512"
   },
   "bilinear_glu_20k": {
    "file": "w3-f1long-b/F0anneal.json",
@@ -355,8 +356,9 @@
    "file": "ft1/A3.json",
    "phase": "ft",
    "mode": "he",
-   "ppl128": Infinity,
-   "ppl512": Infinity
+   "ppl128": null,
+   "ppl512": null,
+   "diverged": "ppl128, ppl512"
   }
  }
 }

@@ -1,17 +1,19 @@
 """Run a Cerium script (generate_remap_weights.py, llama_runner.py) with a variant's constants at their exact
-scales: with_defaults.py, but the inputs a variant adds take their (value, scale) from constants.pkl (written
-by scale_solve.py) instead of placeholders. Any added name missing from constants.pkl still gets a placeholder
+scales: with_defaults.py, but the inputs a variant adds take their (value, scale) from constants/<variant>.json (written
+by scale_solve.py) instead of placeholders. Any added name missing from it still gets a placeholder
 and is listed, so a run with one is visibly not a values run.
-  python with_constants.py <extra_inputs.json> <constants.pkl> <script.py> [args...]
+  python with_constants.py <extra_inputs.json> <constants.json> <script.py> [args...]
 """
 import json
-import pickle
 import runpy
 import sys
 from pathlib import Path
 
 extra = json.loads(Path(sys.argv[1]).read_text())
-constants = pickle.load(open(sys.argv[2], "rb"))
+sys.path.insert(0, str(Path(__file__).parent))
+import constants_json  # noqa: E402
+
+constants = constants_json.load(sys.argv[2])
 script = Path(sys.argv[3]).resolve()
 sys.argv = [str(script)] + sys.argv[4:]
 sys.path.insert(0, str(script.parent))

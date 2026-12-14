@@ -11,11 +11,11 @@
   python scale_solve.py repack <twin_ref.pkl> <out_dir>
       hooks/softmax_repack_scaled.py: solve every rp_* constant, pick each bootstrap's divisor from the values
       that reach it, then simulate the function on the twin's QK scores of all 8 calls and compare with the
-      plaintext P3A2c20 softmax. Writes <out_dir>/constants.pkl ({name: (value, scale)}, read by
+      plaintext P3A2c20 softmax. Writes <out_dir>/constants.json ({name: (value, scale)}, read by
       with_constants.py) and repack.json.
   python scale_solve.py silu <twin_ref.pkl> <out_dir>
       the same for hooks/silu_f3soft_scaled.py (the stack's SiLU): inputs = the twin's 28 (v, w) pairs of the
-      FFN, compared with the exact soft-clamp + polynomial times w. Writes constants.pkl and silu.json.
+      FFN, compared with the exact soft-clamp + polynomial times w. Writes constants.json and silu.json.
 Run inside the Cerium image with PYTHONPATH as in stage.sh (the patched checkout + compiled DSL).
 """
 import ast
@@ -386,7 +386,9 @@ elif mode == "silu":
 else:
     consts = None
 if mode in ("repack", "silu", "fault"):
-    pickle.dump(consts, open(out / "constants.pkl", "wb"))
+    sys.path.insert(0, str(Path(__file__).parent))
+    import constants_json
+    constants_json.save(consts, out / "constants.json")
 
 
 (out / f"{mode}.json").write_text(json.dumps(report, indent=1, default=str))

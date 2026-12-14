@@ -31,7 +31,7 @@ setup)
     [ -s "$image" ] || (cd "$E/cerium" && apptainer build --fakeroot cerium.sif cluster/cerium.def)
     [ -f "$E/cerium/build/runtime-ok" ] || { in_image bash "$here/cerium/stage.sh" runtime && touch "$E/cerium/build/runtime-ok"; }
     cp "$meta/tokenizer.model" "$E/tokenizer.model"
-    mkdir -p "$E/constants"; cp "$here"/cerium/constants/*.pkl "$E/constants/"
+    mkdir -p "$E/constants"; cp "$here"/cerium/constants/*.json "$E/constants/"
     models=$E/cerium/benchmarks/llama/llama_models
     if [ ! -s "$E/ckpt-real/consolidated.00.pth" ]; then
         in_image python "$here/twin/make_ckpt.py" real "$meta" "$E/ckpt-real"

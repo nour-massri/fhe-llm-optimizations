@@ -55,7 +55,7 @@ prep)
     [ -f "$spec" ] || { echo "no $spec" >&2; exit 2; }
     FFN_DIM=14336 FFN_MULTIPLIER=1.3 FFN_MULTIPLE_OF=1024 TRACK=baseline HOOK= ARCHS=80 COST_VARIANTS=
     CKPT= INPUTS=shared   # CKPT: a 1-layer checkpoint dir under $CERIUM_E2E instead of synthetic weights
-    CONSTANTS=            # constants.pkl under $CERIUM_E2E (scale_solve.py): exact (value, scale) of added inputs
+    CONSTANTS=            # constants/<variant>.json under $CERIUM_E2E (scale_solve.py): exact (value, scale) of added inputs
     source "$spec"
     export COST_VARIANTS   # read by hooks/cost_lane.py
     # Resumable (preemptible partitions requeue jobs): a step whose marker exists is skipped; a changed spec starts over.

@@ -1,6 +1,6 @@
 """Cerium's real bootstrap error, from a REPACK_STAGE_DUMP run: each 1/x bootstrap's input and output were
 decrypted (test outputs block<b>_dbg_H<i>, label P15 P14 / 2^6, stage names = hooks DUMPS order).
-  python dump_diag.py <fhe_outputs/sample0_block0.pkl> <constants.pkl> <stages.json> <out.json>
+  python dump_diag.py <fhe_outputs/sample0_block0.pkl> <constants.json> <stages.json> <out.json>
 For each site: input pair [y0, y1] (y1 real before the [1, i] factor, imaginary for rp_G), output z = factor x
 [Re, Im] of y0 + i y1. Error = z / factor - y in message units, its max and rms, and both relative to max |y|."""
 import json
@@ -10,10 +10,11 @@ import sys
 import numpy as np
 
 sys.path.insert(0, __import__("os").path.dirname(__file__))
+import constants_json  # noqa: E402
 from primes import Primes as P  # noqa: E402  (benchmarks/llama on PYTHONPATH or copied)
 
 enc = pickle.load(open(sys.argv[1], "rb"))
-consts = pickle.load(open(sys.argv[2], "rb"))
+consts = constants_json.load(sys.argv[2])
 stages = json.load(open(sys.argv[3]))
 label = P[15] * P[14] / (1 << 6)
 
