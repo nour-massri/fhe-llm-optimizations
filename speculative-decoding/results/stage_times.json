@@ -1,0 +1,20 @@
+{
+ "gpu": "RTX PRO 6000 (mit_preemptable)",
+ "decode_baseline": {
+  "s_per_token": 5.226,
+  "layers_s": 4.87,
+  "tail_s": 0.236,
+  "job": 32335620,
+  "log": "decode_pp52_stages_32335620.log",
+  "note": "mbpp_235, ctx 52-58, 7/7 top-1; tail = final RMSNorm + LM head of one token, timed alone between device syncs"
+ },
+ "round_stages": {
+  "target_verify_s": {"value": 15.853, "job": 31993047, "note": "32 layers, 16 positions, C=48; 16.27-16.37 s at C=64 (31996880, 31996882)"},
+  "final_norm_lm_head_s": {"value": null, "per_position_measured": 0.236, "job": 32335620, "note": "decode tail per position; 16 positions in the round not yet run together"},
+  "argmax_s": {"value": null, "job": 32337846, "note": "4-tile TFHE tournament, per position; queued"},
+  "acceptance_s": {"value": null, "note": "encrypted one-hot dot + prefix product; not yet on GPU"},
+  "commit_s": {"value": null, "note": "attention score bias; not yet in the verify circuit"},
+  "drafter_s": {"value": null, "note": "DFlash 5 layers on the blocked PCMM path; not yet ported"}
+ },
+ "speedup": null
+}

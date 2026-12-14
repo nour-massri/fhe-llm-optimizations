@@ -1,0 +1,1119 @@
+From 00e5afa9c120d5980b17f6ec8ca3746368d0e7ba Mon Sep 17 00:00:00 2001
+From: Isaac Kiniti <isaackiniti101@gmail.com>
+Date: Sun, 29 Nov 2026 19:49:53 -0500
+Subject: [PATCH] Pack periodic sparse refreshes onto one bootstrap
+
+Independent s-periodic ciphertexts that reach the refresh wall together share one
+bootstrap: each keeps its own s-slot window of every r-slot block, so the sum takes the
+smallest built sparse route of at least k s slots and lands where the s-slot route does.
+Without such a route the dense pack is used only when StC-first is off (PACK_DENSE_STC
+overrides), since its landing sits above the sparse one.
+
+CHEB_PACK_BTS packs the Chebyshev baby steps (layer norm). SM_PACK_BTS defers the
+channel-blocked softmax of every head group and packs the Goldschmidt products of their
+denominators. Both default off; the flag-off op stream is unchanged.
+
+GPT-2 prefill-128, 12 blocks, fake capture: CHEB_PACK_BTS 1027 -> 908 bootstraps
+(period-128 layer-norm values, four per 512-slot refresh), same top-1 and KL.
+SM_PACK_BTS on the dense route adds bootstraps (1027 -> 1756) and stays off.
+
+Co-authored-by: Cursor <cursoragent@cursor.com>
+---
+ pack-e2e.sbatch                       | 165 ++++++++++++++++
+ pack-ln.sbatch                        |  80 ++++++++
+ python/perseus/impl/blocked.py        |  31 +++
+ python/perseus/impl/poly.py           | 262 ++++++++++++++++++++++++--
+ python/perseus/impl/prefill.py        | 248 +++++++++++++++++++++++-
+ python/tests/test_pack_refresh_cpu.py | 191 +++++++++++++++++++
+ 6 files changed, 961 insertions(+), 16 deletions(-)
+ create mode 100644 pack-e2e.sbatch
+ create mode 100644 pack-ln.sbatch
+ create mode 100644 python/tests/test_pack_refresh_cpu.py
+
+diff --git a/pack-e2e.sbatch b/pack-e2e.sbatch
+new file mode 100644
+index 00000000..4776e768
+--- /dev/null
++++ b/pack-e2e.sbatch
+@@ -0,0 +1,165 @@
++#!/bin/bash
++# One A100. Full prefill, layer-norm packing (CHEB_PACK_BTS) off then on: bootstrap counts, then planned forward latency.
++#SBATCH -J pack-e2e
++#SBATCH -p mit_preemptable
++#SBATCH -G a100:1
++#SBATCH -c 8
++#SBATCH --mem=64G
++#SBATCH -t 08:00:00
++#SBATCH -o pack-e2e-%j.out
++#SBATCH -e pack-e2e-%j.err
++
++set -euo pipefail
++cd /orcd/scratch/orcd/011/iwk/perseus-pack
++module load cuda/13.1.0
++export CUDA_HOME=/orcd/software/core/001/pkg/cuda/13.1.0
++export HF_HOME=/orcd/scratch/orcd/011/iwk/hf
++export PIP_CACHE_DIR=/orcd/scratch/orcd/011/iwk/pip
++export HF_HUB_CACHE="$HF_HOME/hub"
++mkdir -p "$HF_HOME" "$PIP_CACHE_DIR"
++source .venv/bin/activate
++
++W="$HF_HOME/perseus/models/openai-community/gpt2/classic/weights.bin.zip"
++CFG="configs/model/approximation/gpt2_base_n32_pf_cms/configs.json"
++PLAN="bootstrap_placements/gpt2_prefill128"
++OUT="/orcd/scratch/orcd/011/iwk/pack-ln-e2e"
++mkdir -p "$OUT"
++
++# Checked on the login node before submit: numpy, networkx, scipy 1.18 (the magnitude tape),
++# the weights zip, the pf_cms configs, the shipped plan's calib / stamps / PLAN_CMD, the n32 accuracy table.
++# A miss here stops the job before a capture. Do not import perseus._pc in this check.
++python - <<'PY'
++import importlib
++for m in ("numpy", "networkx", "scipy.fft"):
++    importlib.import_module(m)
++import scipy
++print("[e2e] scipy", scipy.__version__, flush=True)
++PY
++need=(
++  "$W"
++  "$PLAN/PLAN_CMD.txt"
++  "$PLAN/pcmm_calib.json"
++  "$PLAN/pcmm_stamps.json"
++  "python/perseus/configs/model/approximation/gpt2_base_n32_pf_cms/configs.json"
++  "python/perseus/plan/data/bts_accuracy_n32.json"
++)
++for f in "${need[@]}"; do
++  [[ -f "$f" ]] || { echo "[e2e] missing $f" >&2; exit 1; }
++done
++grep -q "def sm_pack_on" python/perseus/impl/prefill.py
++grep -q "def _attention_sm_pack" python/perseus/impl/blocked.py
++echo "[e2e] weights $W"
++
++# The shipped prefill runtime (PLAN_CMD.txt runtime=). The device driver overwrites these from the
++# plan it is given, so each new plan gets this same line plus SM_PACK_BTS. CHEB_PACK_BTS stays off.
++while IFS= read -r kv; do
++  export "$kv"
++done < <(python - "$PLAN/PLAN_CMD.txt" <<'PY'
++import shlex, sys
++for line in open(sys.argv[1]):
++    if line.startswith("runtime="):
++        for tok in shlex.split(line[len("runtime="):]):
++            print(tok)
++        break
++else:
++    raise SystemExit("no runtime= line")
++PY
++)
++export SM_PACK_BTS=0
++export PF_PCMM_CALIB_IN="$PLAN/pcmm_calib.json"
++export WEIGHTS_PATH="$W"
++export CONFIGS_PATH="$CFG"
++nvidia-smi --query-gpu=name,memory.total --format=csv
++
++# The A/B flag is the layer-norm Chebyshev packing. PACK_DENSE_STC lets that pack take the full-ring refresh
++# under StC-first. Softmax packing stays off on both sides.
++set_flag() {
++  export CHEB_PACK_BTS="$1" PACK_DENSE_STC="$1"
++}
++
++run_fake() {
++  local flag="$1" dir="$2" layers="$3"
++  set_flag "$flag"
++  echo "[e2e] FAKE layers=$layers CHEB_PACK_BTS=$flag -> $dir"
++  rm -rf "$dir"
++  python -m perseus.examples.gpt2.run_prefill --fake --tokens 128 --layers "$layers" \
++    --random-ids 1 --weights "$W" --configs "$CFG" --capture "$dir" \
++    --set SM_CHEB_GS=1 --set SM_PACK_BTS=0 --set CHEB_PACK_BTS="$flag"
++}
++
++run_fake 0 "$OUT/full-off" 12
++run_fake 1 "$OUT/full-on" 12
++
++python - "$OUT" <<'PY'
++import json, sys
++root = sys.argv[1]
++def n(which):
++    total = 0
++    for b in range(12):
++        nodes = json.load(open(f"{root}/full-{which}/block_{b}/graph.json"))["nodes"]
++        total += sum(x["op_type"] in ("auto_bootstrap", "deliberate_bootstrap") for x in nodes)
++    return total
++off, on = n("off"), n("on")
++print(f"[e2e] graph bootstraps off={off} on={on}", flush=True)
++if on > off:
++    raise SystemExit("packed capture added bootstraps; not planning it")
++PY
++
++echo "[e2e] planning both captures with the shipped prefill recipe"
++export PLAN_PRUNE=1 PLAN_SPARSE_BTS_OUT=1:16,512:26 BTS_LEVEL=28 PLAN_RAISE_DROP_MAX=13
++export PLAN_RAISE_LANDING_MAX=42 PLAN_RAISE_ROUTES=0,512,1 PLAN_REFRESH_ENV_CAP_ROUTES=0:46
++export PLAN_SLIM_CUBIC=1 PLAN_STC_FIRST_ENTRY=46 PLAN_STC_FIRST_FALLBACK=34:1 PLAN_PLACER=min_cut
++export PLAN_RAISE_SEARCH=1 PLAN_RAISE_DROP_SET=1,2,3,4,5,6,7,8 PLAN_RAISE_DROP_BASE=512:1
++export PLAN_ENVELOPE_STRICT=1 PLAN_STC_FIRST_REROUTE=1 PLAN_REFRESH_ENV_CAP=48 PLAN_PCMM_PREDIV_CAP=42
++export PLAN_DRIFT_RECUT=1 PLAN_ENV_EFFECTIVE=1
++export PLAN_PCMM_STAMPS="$PLAN/pcmm_stamps.json"
++export PLAN_MAG_SAFETY_STEPS="blk11.attn:8,tail:8,blk0.attn.softmax:4,blk1.attn.softmax:4,blk2.attn.softmax:4,blk3.attn.softmax:4,blk4.attn.softmax:4,blk5.attn.softmax:4,blk6.attn.softmax:4,blk7.attn.softmax:4,blk8.attn.softmax:4,blk9.attn.softmax:4,blk10.attn.softmax:4"
++set_flag 0
++bash python/perseus/examples/gpt2/make_plan.sh "$OUT/full-off" gpt2_prefill128_lnoff
++set_flag 1
++bash python/perseus/examples/gpt2/make_plan.sh "$OUT/full-on" gpt2_prefill128_lnon
++
++# make_plan.sh does not write PLAN_CMD.txt. Without a runtime= line the device driver
++# falls back to the legacy switches and the re-recorded stream does not match the plan.
++write_plan_cmd() {
++  local graph="$1" name="$2" flag="$3"
++  local dir="bootstrap_placements/$name"
++  [[ -f "$dir/block_0_placement.json" ]] || { echo "[e2e] no plan in $dir" >&2; exit 1; }
++  python - "$PLAN/PLAN_CMD.txt" "$dir/PLAN_CMD.txt" "$graph" "$CFG" "$flag" <<'PY'
++import shlex, sys
++src, dst, graph, cfg, flag = sys.argv[1:]
++recipe = runtime = None
++for line in open(src):
++    if line.startswith("recipe="):
++        recipe = line[len("recipe="):].rstrip("\n")
++    elif line.startswith("runtime="):
++        runtime = line[len("runtime="):].rstrip("\n")
++if not recipe or not runtime:
++    raise SystemExit("shipped PLAN_CMD.txt has no recipe= or runtime=")
++drop = ("SM_PACK_BTS=", "CHEB_PACK_BTS=", "PACK_DENSE_STC=")
++toks = [t for t in shlex.split(runtime) if not t.startswith(drop)]
++toks += ["SM_PACK_BTS=0", f"CHEB_PACK_BTS={flag}", f"PACK_DENSE_STC={flag}"]
++with open(dst, "w") as f:
++    f.write(f"graph={graph}\n")
++    f.write(f"recipe={recipe}\n")
++    f.write("runtime=" + " ".join(toks) + "\n")
++    f.write(f"configs={cfg}\n")
++print("[e2e] wrote", dst, "CHEB_PACK_BTS=" + flag)
++PY
++  cp "$PLAN/pcmm_calib.json" "$dir/pcmm_calib.json"
++}
++write_plan_cmd "$OUT/full-off" gpt2_prefill128_lnoff 0
++write_plan_cmd "$OUT/full-on" gpt2_prefill128_lnon 1
++
++run_device() {
++  local flag="$1" plan="$2" work="$3"
++  set_flag "$flag"
++  echo "[e2e] DEVICE CHEB_PACK_BTS=$flag plan=$plan"
++  python -m perseus.examples.gpt2.run_prefill --tokens 128 --layers 12 --random-ids 1 \
++    --repeat 1 --weights "$W" --configs "$CFG" --plan "$plan" --work-dir "$work" \
++    --set SM_PACK_BTS=0 --set CHEB_PACK_BTS="$flag"
++}
++
++run_device 0 bootstrap_placements/gpt2_prefill128_lnoff "$OUT/run-off"
++run_device 1 bootstrap_placements/gpt2_prefill128_lnon "$OUT/run-on"
++echo "[e2e] DONE"
+diff --git a/pack-ln.sbatch b/pack-ln.sbatch
+new file mode 100644
+index 00000000..9924b88f
+--- /dev/null
++++ b/pack-ln.sbatch
+@@ -0,0 +1,80 @@
++#!/bin/bash
++# One A100. 12-layer fake prefill capture: layer-norm Chebyshev packing (CHEB_PACK_BTS) off then on. Counts only.
++#SBATCH -J pack-ln
++#SBATCH -p mit_preemptable
++#SBATCH -G a100:1
++#SBATCH -c 8
++#SBATCH --mem=64G
++#SBATCH -t 02:00:00
++#SBATCH -o pack-ln-%j.out
++#SBATCH -e pack-ln-%j.err
++
++set -euo pipefail
++cd /orcd/scratch/orcd/011/iwk/perseus-pack
++module load cuda/13.1.0
++export CUDA_HOME=/orcd/software/core/001/pkg/cuda/13.1.0
++export HF_HOME=/orcd/scratch/orcd/011/iwk/hf
++source .venv/bin/activate
++
++W="$HF_HOME/perseus/models/openai-community/gpt2/classic/weights.bin.zip"
++CFG="configs/model/approximation/gpt2_base_n32_pf_cms/configs.json"
++PLAN="bootstrap_placements/gpt2_prefill128"
++OUT="/orcd/scratch/orcd/011/iwk/pack-ln"
++mkdir -p "$OUT"
++
++echo "[ln] unit tests"
++python -m pytest -q -s python/tests/test_pack_refresh_cpu.py 2>&1 | tail -25 || true
++
++while IFS= read -r kv; do
++  export "$kv"
++done < <(python - "$PLAN/PLAN_CMD.txt" <<'PY'
++import shlex, sys
++for line in open(sys.argv[1]):
++    if line.startswith("runtime="):
++        for tok in shlex.split(line[len("runtime="):]):
++            print(tok)
++        break
++else:
++    raise SystemExit("no runtime= line")
++PY
++)
++export SM_PACK_BTS=0
++export PF_PCMM_CALIB_IN="$PLAN/pcmm_calib.json"
++export WEIGHTS_PATH="$W"
++export CONFIGS_PATH="$CFG"
++
++run_fake() {
++  local flag="$1" dir="$2"
++  export CHEB_PACK_BTS="$flag" PACK_DENSE_STC="$flag"
++  echo "[ln] FAKE layers=12 CHEB_PACK_BTS=$flag -> $dir"
++  rm -rf "$dir"
++  python -m perseus.examples.gpt2.run_prefill --fake --tokens 128 --layers 12 \
++    --random-ids 1 --weights "$W" --configs "$CFG" --capture "$dir" \
++    --set SM_CHEB_GS=1 --set SM_PACK_BTS=0 --set CHEB_PACK_BTS="$flag"
++}
++
++run_fake 0 "$OUT/off"
++run_fake 1 "$OUT/on"
++
++python - "$OUT" <<'PY'
++import json, sys
++from collections import Counter
++root = sys.argv[1]
++tot = Counter()
++print("[ln] block  off  on  | on-only: step route in->out")
++for b in range(12):
++    row = {}
++    for w in ("off", "on"):
++        nodes = json.load(open(f"{root}/{w}/block_{b}/graph.json"))["nodes"]
++        bts = [n for n in nodes if n["op_type"] in ("auto_bootstrap", "deliberate_bootstrap")]
++        row[w] = bts
++        tot[w] += len(bts)
++    def key(n):
++        r = (n.get("args") or {}).get("route") or {}
++        return (str(n.get("step")).split(".", 1)[-1], r.get("slots"), tuple(n.get("input_levels") or []), n.get("output_level"))
++    diff = Counter(map(key, row["on"])) - Counter(map(key, row["off"]))
++    gone = Counter(map(key, row["off"])) - Counter(map(key, row["on"]))
++    print(f"[ln] {b:5d} {len(row['off']):4d} {len(row['on']):4d}  +{dict(diff.most_common(4))}  -{dict(gone.most_common(4))}")
++print(f"[ln] TOTAL off={tot['off']} on={tot['on']}")
++PY
++echo "[ln] DONE"
+diff --git a/python/perseus/impl/blocked.py b/python/perseus/impl/blocked.py
+index 0278a7a4..629f49fa 100644
+--- a/python/perseus/impl/blocked.py
++++ b/python/perseus/impl/blocked.py
+@@ -410,6 +410,35 @@ def shift_blocked(rt, X2, shift, ch: Chunks, g: int, k: int, B: Blocks, scale: f
+     return rt.add_mask(X2, ("bl.shift", rt.values_key(shift), k, na, nb, scale), build)
+ 
+ 
++def _attention_sm_pack(rt, Q, K, V, cfg, ch: Chunks, B: Blocks, rope, prefixes, score_map):
++    """qkt every head group, then one softmax over their tH-periodic denominators, then each group's P.V."""
++    jobs = []
++    finishers = [None] * B.Ka
++    for k in range(B.Ka):
++        if B.group_dims(k).H_real == 0:
++            continue
++        pre = prefixes[k] if prefixes is not None else None
++        finishers[k] = prefill_attention(
++            sub_rt(rt, B, k), [q[k] for q in Q], [x[k] for x in K], [x[k] for x in V],
++            cfg, ch, rope=rope, prefix=pre, score_map=score_map, sm_defer=jobs)
++    prefill.flush_sm_jobs(jobs)
++    ops = rt.ops
++    outs = []
++    for k in range(B.Ka):
++        if finishers[k] is None:
++            outs.append([None] * len(Q))
++        else:
++            outs.append(finishers[k]())
++    res = []
++    for g in range(len(Q)):
++        row = []
++        for k in range(B.Ka):
++            o = outs[k][g]
++            row.append(o if o is not None else ops.sub(Q[g][k], Q[g][k]))
++        res.append(row)
++    return res
++
++
+ def attention_blocked(rt, Q, K, V, cfg, ch: Chunks, B: Blocks, rope=None, prefixes=None, kv=None, layer=0,
+                       score_map=None):
+     """prefill_attention per head group: O[g][k]; GQA K / V block b serves query blocks b, Kkv + b, ...
+@@ -435,6 +464,8 @@ def attention_blocked(rt, Q, K, V, cfg, ch: Chunks, B: Blocks, rope=None, prefix
+                 for g in range(len(Q)):
+                     outs[g][i] = oi[g]
+         return outs
++    if prefill.sm_pack_on():
++        return _attention_sm_pack(rt, Q, K, V, cfg, ch, B, rope, prefixes, score_map)
+     outs = []
+     for k in range(B.Ka):
+         if B.group_dims(k).H_real == 0:
+diff --git a/python/perseus/impl/poly.py b/python/perseus/impl/poly.py
+index 10fed40c..4868c09f 100644
+--- a/python/perseus/impl/poly.py
++++ b/python/perseus/impl/poly.py
+@@ -34,6 +34,235 @@ def rotsum_neg(ops, x, stop: int):
+     return ops.rotate_and_sum(x, -1, stop)
+ 
+ 
++def _pack_on() -> bool:
++    """CHEB_PACK_BTS=1: independent periodic products that would each take a sparse refresh share one."""
++    return os.environ.get("CHEB_PACK_BTS", "0") not in ("", "0")
++
++
++def _period_of(ct) -> int:
++    tag = getattr(ct, "tag", None)
++    period = getattr(tag, "period", 0) if tag is not None else 0
++    if not period:
++        period = getattr(ct, "period", 0)
++    return int(period or 0)
++
++
++def _sparse_route_for(ops, need: int, slots: int):
++    """The smallest built sparse route of at least `need` slots, below the full ring; None when there is none."""
++    built = getattr(getattr(ops, "fhe", None), "sparse_precomp_slots", None) or []
++    fits = [int(r) for r in built if need <= int(r) < slots]
++    return min(fits) if fits else None
++
++
++def _refresh_interleaved(ops, cts, s: int, r: int):
++    """Refresh k s-periodic ciphertexts on the r-slot sparse route, k s <= r.
++
++    Ciphertext i keeps the windows [i s, (i + 1) s) of every r-slot block, so the sum is r-periodic and takes the
++    r-slot route, which lands where the s-slot route does. Each output keeps its windows again and is tiled back to
++    period s by log2(r / s) rotations.
++    """
++    fhe = ops.fhe
++    slots = int(fhe.slots)
++
++    def window(i):
++        mask = np.zeros(slots)
++        mask.reshape(-1, r)[:, i * s:(i + 1) * s] = 1.0
++        return mask
++
++    with fhe.suppress_auto_bts():
++        packed = None
++        for i, ct in enumerate(cts):
++            w = ops.mult_pt(ct, window(i), key=f"pack.r{r}.s{s}.w{i}", kind="mask")
++            packed = w if packed is None else ops.add(packed, w)
++        ops.tag_reduce(packed, r)
++        mode = getattr(fhe, "sparse_mode", 0)
++        if not mode:
++            fhe.sparse_mode = 1
++        try:
++            ops.bootstrap(packed)
++        finally:
++            if not mode:
++                fhe.sparse_mode = mode
++        out = []
++        for i in range(len(cts)):
++            w = ops.mult_pt(packed, window(i), key=f"pack.r{r}.s{s}.w{i}", kind="mask")
++            gap = s
++            while gap < r:
++                w = ops.add(w, ops.rotate(w, gap))
++                gap *= 2
++            ops.tag_reduce(w, s)
++            out.append(w)
++    return out
++
++
++def refresh_packed(ops, cts):
++    """One refresh of several s-periodic ciphertexts.
++
++    Each input repeats every s slots. The distinct content is s slots, so k of them occupy k s slots of one
++    ciphertext. With a built sparse route of at least k s slots the inputs interleave onto it and keep the sparse
++    landing. Otherwise a mask keeps one copy, rotations lay those copies into disjoint windows, one dense bootstrap
++    refreshes the sum, and each window is tiled back to period s. The dense form is refused under StC-first: its
++    landing sits above the sparse route's, and the probabilities that follow cross the wall again. Returns None
++    when the inputs do not share a period that fits.
++    """
++    cts = list(cts)
++    if len(cts) < 2 or not hasattr(ops, "mult_pt"):
++        return None
++    slots = int(getattr(getattr(ops, "inf", None), "slots", 0) or getattr(getattr(ops, "fhe", None), "slots", 0))
++    s = _period_of(cts[0])
++    if slots <= 0 or s <= 1 or s >= slots or any(_period_of(c) != s for c in cts) or len(cts) * s > slots:
++        return None
++    fhe = ops.fhe
++    sup = getattr(fhe, "suppress_auto_bts", None)
++    if sup is None:
++        return None
++    r = _sparse_route_for(ops, len(cts) * s, slots)
++    if r is not None:
++        return _refresh_interleaved(ops, cts, s, r)
++    if _stc_entry(ops) is not None and os.environ.get("PACK_DENSE_STC", "0") in ("", "0"):
++        return None
++
++    def window(i):
++        mask = np.zeros(slots)
++        mask[i * s:(i + 1) * s] = 1.0
++        return mask
++
++    with sup():
++        parts = []
++        for i, ct in enumerate(cts):
++            w = ops.mult_pt(ct, window(0), key=f"pack.s{s}.src", kind="mask")
++            if i:
++                w = ops.rotate(w, -i * s)
++            parts.append(w)
++        packed = parts[0]
++        for w in parts[1:]:
++            packed = ops.add(packed, w)
++        # The sum is one copy of each payload, not an s-periodic repeat, so the refresh is the full route.
++        ops.tag_reduce(packed, slots)
++        mode = getattr(fhe, "sparse_mode", None)
++        if mode:
++            fhe.sparse_mode = 0
++        try:
++            ops.bootstrap(packed)
++        finally:
++            if mode:
++                fhe.sparse_mode = mode
++    out = []
++    for i in range(len(cts)):
++        w = ops.mult_pt(packed, window(i), key=f"pack.s{s}.w{i}", kind="mask")
++        if i:
++            w = ops.rotate(w, i * s)
++        gap = s
++        while gap < slots:
++            w = ops.add(w, ops.rotate(w, -gap))
++            gap *= 2
++        ops.tag_reduce(w, s)
++        out.append(w)
++    return out
++
++
++def _stc_entry(ops):
++    """The StC-first entry, or None when that order is not in force."""
++    fhe = getattr(ops, "fhe", None)
++    if fhe is None:
++        return None
++    on = getattr(fhe, "stc_first", None)
++    entry = getattr(fhe, "stc_entry", None)
++    if on is None or entry is None or not on():
++        return None
++    return int(entry)
++
++
++def _groups(ops, cts, hot):
++    """`hot` split into runs that one refresh can hold: as many s-periodic ciphertexts as the largest route fits."""
++    s = _period_of(cts[hot[0]])
++    slots = int(getattr(getattr(ops, "fhe", None), "slots", 0) or 0)
++    if s <= 1 or slots <= 0:
++        return [hot]
++    built = [int(r) for r in getattr(ops.fhe, "sparse_precomp_slots", None) or [] if s < int(r) < slots]
++    cap = max(built) // s if built else len(hot)
++    if _stc_entry(ops) is None:
++        cap = max(cap, slots // s)
++    cap = max(cap, 1)
++    return [hot[i:i + cap] for i in range(0, len(hot), cap)]
++
++
++def _flush_hot(ops, cts):
++    """Refresh the ciphertexts sitting on the level wall. Two or more that share a period take one bootstrap."""
++    cts = list(cts)
++    if not hasattr(ops, "level"):
++        return cts
++    hot = [i for i, ct in enumerate(cts) if ops.level(ct) >= ops.level_limit()]
++    rest = []
++    if len(hot) >= 2:
++        for grp in _groups(ops, cts, hot):
++            packed = refresh_packed(ops, [cts[i] for i in grp]) if len(grp) >= 2 else None
++            if packed is None:
++                rest.extend(grp)
++                continue
++            for i, ct in zip(grp, packed):
++                cts[i] = ct
++    else:
++        rest = hot
++    maybe = getattr(getattr(ops, "fhe", None), "maybe_bootstrap", None)
++    if maybe is not None:
++        for i in rest:
++            maybe(cts[i])
++    return cts
++
++
++def across(ops, fns):
++    """Evaluate `fns` with the reactive refresh held, then one refresh of the results that sit on the wall."""
++    if len(fns) < 2:
++        return [fn() for fn in fns]
++    sup = getattr(getattr(ops, "fhe", None), "suppress_auto_bts", None)
++    if sup is None:
++        return [fn() for fn in fns]
++    with sup():
++        cts = [fn() for fn in fns]
++    return _flush_hot(ops, cts)
++
++
++def _delayed(ops, fns):
++    """Run `fns` without a reactive refresh, then refresh together the results that landed on the wall."""
++    if not _pack_on():
++        return [fn() for fn in fns]
++    return across(ops, fns)
++
++
++def _babies_packed(ops, T, y, m, need, shared):
++    """Baby steps in dependency waves. A wave's squares and products are independent, so the ones that reach the
++    refresh wall share one bootstrap instead of one each."""
++    pending = [i for i in range(2, m) if need is None or i in need]
++    while pending:
++        wave, rest = [], []
++        for i in pending:
++            if i % 2 == 0 and (i // 2) in T:
++                wave.append(i)
++            elif i % 2 == 1 and (i // 2) in T and (i // 2 + 1) in T:
++                wave.append(i)
++            else:
++                rest.append(i)
++        if not wave:
++            raise RuntimeError("chebyshev babies: a T_i is waiting on a T_j that is not being built")
++
++        def prod(i):
++            if i % 2 == 0:
++                return ops.square(T[i // 2])
++            j = i // 2
++            return ops.mult(T[j + 1], T[j])
++
++        raw = _delayed(ops, [lambda i=i: prod(i) for i in wave])
++        for i, p in zip(wave, raw):
++            if i % 2 == 0:
++                T[i] = ops.add(ops.add(p, p), -1.0)
++            else:
++                T[i] = ops.sub(ops.add(p, p), y)
++            if shared:
++                ops.realize(T[i])
++        pending = rest
++
++
+ def im_cleanse(ops, x):
+     """x + conj(x) = 2 Re(x) (fideslib_wrapper.h)."""
+     return ops.add(x, ops.conjugate(x))
+@@ -251,18 +480,21 @@ def eval_chebyshev_bsgs(ops, x, coeffs, a: float, b: float, eps: float | None =
+     T = {1: y}
+     shared = getattr(ops, "realize_shared", False)   # T_2.. are read only by products (y also by a sub)
+     need = _cheb_needed(coeffs, m, n) if getattr(ops, "dead_ops", False) else None
+-    for i in range(2, m):                # babies T_2 .. T_{m-1}
+-        if need is not None and i not in need:
+-            continue                     # IMPL_DEAD_OPS: no leaf and no other T reads it
+-        if i % 2 == 0:
+-            sq = ops.square(T[i // 2])
+-            T[i] = ops.add(ops.add(sq, sq), -1.0)
+-        else:
+-            j = i // 2
+-            prod = ops.mult(T[j + 1], T[j])
+-            T[i] = ops.sub(ops.add(prod, prod), y)
+-        if shared:
+-            ops.realize(T[i])
++    if _pack_on():
++        _babies_packed(ops, T, y, m, need, shared)
++    else:
++        for i in range(2, m):                # babies T_2 .. T_{m-1}
++            if need is not None and i not in need:
++                continue                     # IMPL_DEAD_OPS: no leaf and no other T reads it
++            if i % 2 == 0:
++                sq = ops.square(T[i // 2])
++                T[i] = ops.add(ops.add(sq, sq), -1.0)
++            else:
++                j = i // 2
++                prod = ops.mult(T[j + 1], T[j])
++                T[i] = ops.sub(ops.add(prod, prod), y)
++            if shared:
++                ops.realize(T[i])
+     k = m
+     while k <= n:                        # giants T_m, T_2m, ... (T_{m/2} is a baby)
+         if need is not None and k not in need:
+@@ -356,6 +588,12 @@ def _cheb_leaf(ops, T, y, c):
+         T = T.terms([i for i in range(1, len(c)) if c[i] != 0.0])
+     r = None
+     nz = [i for i in range(1, len(c)) if c[i] != 0.0]
++    if _pack_on() and len(nz) >= 2 and hasattr(ops, "fhe"):
++        terms = _delayed(ops, [lambda i=i: ops.mult(T[i], c[i]) for i in nz])
++        r = terms[0]
++        for term in terms[1:]:
++            ops.inplace_add(r, term)
++        return ops.add(r, c[0]) if c[0] != 0.0 else r
+     if (_LEAF_NATIVE and nz and isinstance(ops, (FheOps, NumpyOps))) or (nz and getattr(ops, "trace", False)):
+         r = ops.scalar_sum([T[i] for i in nz], [c[i] for i in nz])
+         return ops.add(r, c[0]) if c[0] != 0.0 else r
+diff --git a/python/perseus/impl/prefill.py b/python/perseus/impl/prefill.py
+index 86374d80..37ba7ff6 100644
+--- a/python/perseus/impl/prefill.py
++++ b/python/perseus/impl/prefill.py
+@@ -16,7 +16,7 @@ from .layout import lanes_mask, lanes_periodic, stride_mask
+ from .layout import cm_params
+ from .linear import _baby_sum, linear_multi
+ from .pcmm import session_specs
+-from .poly import eval_chebyshev, eval_chebyshev_masked, im_cleanse, rotsum, rotsum_neg
++from .poly import across, eval_chebyshev, eval_chebyshev_masked, im_cleanse, rotsum, rotsum_neg
+ import os
+ _DBG = bool(os.environ.get("PF_DEBUG"))
+ # PF_ATTN_PAIR=1: two offsets per q.K^T / P.V product on the complex axis
+@@ -58,6 +58,12 @@ _PRE_PERIODIC = os.environ.get("PF_PRE_PERIODIC", "0") not in ("", "0")
+ _WROT = int(os.environ.get("PF_ATTN_WROT", "0") or 0)
+ 
+ 
++def sm_pack_on() -> bool:
++    """SM_PACK_BTS=1: the tH-periodic denominators of one softmax round, one per query chunk and head group,
++    share one refresh. Off keeps one tH-periodic sparse bootstrap per denominator."""
++    return os.environ.get("SM_PACK_BTS", "0") not in ("", "0")
++
++
+ @dataclasses.dataclass(frozen=True)
+ class Chunks:
+     """A prompt of T tokens in chunks of t lanes; ciphertext c carries chunks 2c (real) and 2c+1 (imaginary)."""
+@@ -730,6 +736,100 @@ def recip_lanes(rt, D, a_vals, b_vals, iters: int, key, cheb=None, upper=None):
+     return ops.mult_i(ops.sub(ops.conjugate(P), P))
+ 
+ 
++def recip_lanes_many(specs):
++    """Goldschmidt on several denominators at once (recip_lanes, one spec per denominator).
++
++    A spec is (rt, D, a_vals, b_vals, iters, key, cheb, upper). The same product in every spec is independent, so
++    the ones on the level wall take one refresh. One spec, or the flag off, is recip_lanes per spec."""
++    specs = list(specs)
++    if len(specs) < 2 or not sm_pack_on():
++        return [recip_lanes(*s) for s in specs]
++    cheb = [s[6] is not None for s in specs]
++    if any(cheb) and not all(cheb):
++        out = [None] * len(specs)
++        for want in (True, False):
++            idx = [i for i, k in enumerate(cheb) if k is want]
++            got = recip_lanes_many([specs[i] for i in idx])
++            for i, g in zip(idx, got):
++                out[i] = g
++        return out
++    return _recip_cheb_many(specs) if cheb[0] else _recip_plain_many(specs)
++
++
++def _recip_view(spec):
++    rt, D, a_vals, b_vals, iters, key, cheb, upper = spec
++    d = rt.dims
++    key = key if upper is None else key + ("kp",)
++
++    def lv(v, upper=upper):
++        return _lane_vec(d, v, upper=upper)
++    return {"rt": rt, "ops": rt.ops, "D": D, "iters": int(iters), "key": key, "cheb": cheb, "lv": lv,
++            "av": np.asarray(a_vals, dtype=np.float64), "bv": np.asarray(b_vals, dtype=np.float64)}
++
++
++def _recip_finish(ops, Ps):
++    tails = across(ops, [lambda i=i: ops.sub(ops.conjugate(Ps[i]), Ps[i]) for i in range(len(Ps))])
++    return [ops.mult_i(t) for t in tails]
++
++
++def _recip_cheb_many(specs):
++    v = [_recip_view(s) for s in specs]
++    ops = v[0]["ops"]
++    n = len(v)
++    hbs = across(ops, [lambda i=i: v[i]["rt"].mult_mask(
++        v[i]["D"], ("pf.rcp.hb",) + v[i]["key"], lambda i=i: v[i]["lv"](0.5 * v[i]["bv"])) for i in range(n)])
++    Gs = [v[i]["rt"].add_mask(hbs[i], ("pf.rcp.ha",) + v[i]["key"], lambda i=i: v[i]["lv"](-0.5 * v[i]["av"]))
++          for i in range(n)]
++    Xs = [v[i]["rt"].add_mask(ops.mult_i(v[i]["D"]), ("pf.rcp.mu",) + v[i]["key"],
++                              lambda i=i: v[i]["lv"](v[i]["cheb"][1])) for i in range(n)]
++    mids = across(ops, [lambda i=i: ops.mult(Gs[i], Xs[i]) for i in range(n)])
++    mids = [ops.mult_i(m) for m in mids]
++    Ps = across(ops, [lambda i=i: ops.negate(mids[i]) for i in range(n)])
++    last = max(x["iters"] for x in v) - 1
++    for j in range(last):
++        live = [i for i in range(n) if j < v[i]["iters"] - 1]
++        if not live:
++            continue
++        Fs = [None] * n
++        for i in live:
++            kap = v[i]["cheb"][0]
++            Fs[i] = v[i]["rt"].add_mask(
++                ops.add(Ps[i], ops.conjugate(Ps[i])), ("pf.rcp.kap", j) + v[i]["key"],
++                lambda i=i, j=j, kap=kap: v[i]["lv"](2.0 * np.asarray(kap[j])))
++        got = across(ops, [lambda i=i: ops.mult(Ps[i], Fs[i]) for i in live])
++        for i, p in zip(live, got):
++            Ps[i] = p
++    return _recip_finish(ops, Ps)
++
++
++def _recip_plain_many(specs):
++    v = [_recip_view(s) for s in specs]
++    ops = v[0]["ops"]
++    n = len(v)
++    hbs = across(ops, [lambda i=i: v[i]["rt"].mult_mask(
++        v[i]["D"], ("pf.rcp.hb",) + v[i]["key"], lambda i=i: v[i]["lv"](0.5 * v[i]["bv"])) for i in range(n)])
++    Gs = [v[i]["rt"].add_mask(hbs[i], ("pf.rcp.ha",) + v[i]["key"], lambda i=i: v[i]["lv"](-0.5 * v[i]["av"]))
++          for i in range(n)]
++    nbs = across(ops, [lambda i=i: v[i]["rt"].mult_mask(
++        v[i]["D"], ("pf.rcp.nb",) + v[i]["key"], lambda i=i: v[i]["lv"](-0.5 * v[i]["bv"])) for i in range(n)])
++    ims = [v[i]["rt"].add_mask(nbs[i], ("pf.rcp.pa",) + v[i]["key"], lambda i=i: v[i]["lv"](0.5 * v[i]["av"]))
++           for i in range(n)]
++    mids = across(ops, [lambda i=i: ops.mult(v[i]["D"], Gs[i]) for i in range(n)])
++    Ps = [ops.add(mids[i], ops.mult_i(ims[i])) for i in range(n)]
++    last = max(x["iters"] for x in v)
++    for j in range(1, last):
++        live = [i for i in range(n) if j < v[i]["iters"]]
++        if not live:
++            continue
++        Fs = [None] * n
++        for i in live:
++            Fs[i] = ops.add(ops.add(Ps[i], ops.conjugate(Ps[i])), 2.0)
++        got = across(ops, [lambda i=i: ops.mult(Ps[i], Fs[i]) for i in live])
++        for i, p in zip(live, got):
++            Ps[i] = p
++    return _recip_finish(ops, Ps)
++
++
+ def _sm_active(d, cfg, ch: Chunks, c: int, prefix: bool, m: int, valid, f: float = 1.0, periodic=None):
+     """(key, build) of score ciphertext m's active mask: 0.5 / kc per lane on the valid slots, times f."""
+     lane_scale = [f * 0.5 / kc for kc in _kcs_of(ch, c)]
+@@ -858,6 +958,88 @@ def prefill_softmax(rt, S, cfg, ch: Chunks, c: int, prefix: bool = False, Z=None
+     return Y
+ 
+ 
++class _SmJob:
++    """One prefill_softmax: a head group's query chunk, or a head-packed query-chunk pair."""
++
++    def __init__(self, rt, S, cfg, ch, c, prefix, periodic):
++        self.rt, self.S, self.cfg, self.ch = rt, S, cfg, ch
++        self.c, self.prefix, self.periodic = c, prefix, periodic
++        self.Y = None
++
++
++def _sm_prepare(job):
++    """The exp and the per-lane round table of one softmax, the state prefill_softmax walks."""
++    rt, S, cfg, ch, c = job.rt, job.S, job.cfg, job.ch, job.c
++    prefix, periodic = job.prefix, job.periodic
++    ops, d = rt.ops, rt.dims
++    sink_only(cfg, "prefill_softmax")
++    kcs = _kcs_of(ch, c)
++    kp = _kp_pair(c) is not None
++    if kp and (len(S) != 1 or periodic is not None):
++        raise ValueError("PF_SM_KPACK: one score ciphertext per chunk, no periodic prefix one")
++    Z = []
++    for m in range(len(S)):
++        (zc,) = _sm_cheb(rt, [S[m]], cfg, ch, c, prefix, m0=m, periodic=periodic)
++        Z += _sm_tail(rt, [zc], cfg, ch, c, prefix, m0=m, periodic=periodic)
++    lean = ops.sm_gs_first
++    cheb = getattr(ops, "sm_cheb_gs", False)
++    per_lane = [smcheb.rounds(cfg, kc) if cheb else _recip_rounds(_KcExtrapolated(cfg), kc, lean) for kc in kcs]
++    return {"job": job, "rt": rt, "ops": ops, "d": d, "c": c, "periodic": periodic, "kp": kp,
++            "upper": _kp_upper(d, ch) if kp else None, "Z": Z, "Y": Z, "per_lane": per_lane, "cheb": cheb}
++
++
++def _sm_denominator(st, k):
++    """Round k's tH-periodic row sum, the ciphertext whose refresh is the 512-slot sparse bootstrap."""
++    ops, d, rt = st["ops"], st["d"], st["rt"]
++    periodic = st["periodic"]
++    if k:
++        st["Z"] = [ops.square(im_cleanse(ops, y)) for y in st["Y"]]
++    Z = st["Z"]
++    Zr = [z for m, z in enumerate(Z) if m != periodic]
++    D = Zr[0] if len(Zr) == 1 else ops.add(Zr[0], Zr[1])
++    for z in Zr[2:]:
++        ops.inplace_add(D, z)
++    if st["kp"]:
++        return ops.tag_reduce(_kp_sum(rt, D, st["job"].ch), _kp_win(d, st["job"].ch) * d.tH)
++    D = rotsum(ops, D, d.tH, d.N)
++    if periodic is not None:
++        D = ops.add(D, Z[periodic])
++    return ops.tag_reduce(D, d.tH)
++
++
++def _softmax_many(jobs):
++    """The same softmax rounds on several score ciphertexts. Each round's denominators share their refresh."""
++    states = [_sm_prepare(job) for job in jobs]
++    nrounds = max(len(st["per_lane"][0]) for st in states)
++    for k in range(nrounds):
++        active = [st for st in states if k < len(st["per_lane"][0])]
++        specs = []
++        for st in active:
++            D = _sm_denominator(st, k)
++            rnd = [pl[k] for pl in st["per_lane"]]
++            iters = rnd[0][2]
++            a_vals = [r[0] * r[3] for r in rnd]
++            b_vals = [r[1] * r[3] * r[3] for r in rnd]
++            cv = None if not st["cheb"] else (
++                [[r[4][0][j] for r in rnd] for j in range(iters - 1)], [r[4][1] for r in rnd])
++            key = (tuple(round(v, 12) for v in a_vals), tuple(round(v, 15) for v in b_vals))
++            specs.append((st["rt"], D, a_vals, b_vals, iters, key, cv, st["upper"]))
++        Rs = recip_lanes_many(specs)
++        for st, R in zip(active, Rs):
++            st["Y"] = [st["ops"].mult(z, R) for z in st["Z"]]
++    for st in states:
++        st["job"].Y = st["Y"]
++
++
++def flush_sm_jobs(jobs):
++    """Run the deferred softmaxes. Two or more share the tH-periodic refresh; one is the ordinary softmax."""
++    if len(jobs) < 2 or not sm_pack_on():
++        for job in jobs:
++            job.Y = prefill_softmax(job.rt, job.S, job.cfg, job.ch, job.c, job.prefix, periodic=job.periodic)
++        return
++    _softmax_many(jobs)
++
++
+ def centre_keys(rt, K, ch: Chunks):
+     """A softmax centred on key 0 (cfg.ref_keys): every chunk's keys minus key 0's (chunk 0, lane 0), so q.K^T returns
+     s - s_0. Key 0 is selected by one plaintext product and copied over the t lanes by the replicate-right ladder (no
+@@ -868,7 +1050,8 @@ def centre_keys(rt, K, ch: Chunks):
+     return [None if k is None else ops.sub(k, k0) for k in K]
+ 
+ 
+-def prefill_attention(rt, Qd, Kd, Vd, cfg, ch: Chunks, kv=None, rope=None, prefix=None, shared=False, score_map=None):
++def prefill_attention(rt, Qd, Kd, Vd, cfg, ch: Chunks, kv=None, rope=None, prefix=None, shared=False, score_map=None,
++                      sm_defer=None):
+     """Causal attention on dense complex Q/K/V (scale 1/2); returns dense outputs (scale 1) as the decode's P.V.
+     `kv` receives the per-chunk real K/V; `prefix`: (k, v) slot vectors of one public key / value before the prompt.
+     `shared`: Qd is a list of query sets on the same K / V (GQA), one output list each.    `score_map(rt, s)`: the scores' map before the softmax (Gemma-2's logit soft-cap), on every score ciphertext.
+@@ -1466,8 +1649,65 @@ def prefill_attention(rt, Qd, Kd, Vd, cfg, ch: Chunks, kv=None, rope=None, prefi
+         return [[join(ops, o[2 * c], o[2 * c + 1] if ch.has(2 * c + 1) else None) for c in range(ch.n_ct)]
+                 for o in outs]
+ 
+-    res = attend(Qs) if (shared and _KV_SHARE) else [attend([Q])[0] for Q in Qs]
+-    return res if shared else res[0]
++    def _defer_softmax(batch, QL):
++        """qkt now, softmax when the batch flushes, P.V after. The flag-off path is attend, above."""
++        if hpack:
++            h2 = d.tH // 2
++            staged = []
++            for kpair in range(0, nc, 2):
++                sts = [qkt_stage(c, QL) for c in (kpair, kpair + 1)]
++                pairs = []
++                for s0, s1 in zip(*sts):
++                    n0 = len(s0["S"])
++                    S = [ops.add(a, ops.rotate(b, d.N - h2)) for a, b in zip(s0["S"], s1["S"])] + \
++                        [ops.rotate(x, d.N - h2) for x in s1["S"][n0:]]
++                    job = _SmJob(rt, S, cfg, ch, _hp(kpair // 2), False, None)
++                    batch.append(job)
++                    pairs.append((n0, job))
++                staged.append((kpair, sts, pairs))
++
++            def finish_hp():
++                outs = [[None] * nc for _ in QL]
++                for kpair, sts, pairs in staged:
++                    PL = [[], []]
++                    for (n0, job) in pairs:
++                        P = job.Y
++                        PL[0].append(P[:n0])
++                        PL[1].append([ops.rotate(x, h2) for x in P])
++                    for j, c in enumerate((kpair, kpair + 1)):
++                        for i, o in enumerate(pv_stage(c, sts[j], PL[j])):
++                            outs[i][c] = o
++                joined = [[join(ops, o[2 * c], o[2 * c + 1] if ch.has(2 * c + 1) else None)
++                           for c in range(ch.n_ct)] for o in outs]
++                return joined[0]
++            return finish_hp
++        staged = []
++        for c in range(nc):
++            sts = qkt_stage(c, QL)
++            owned = []
++            for st in sts:
++                job = _SmJob(rt, st["S"], cfg, ch, c, st["pre"], st["per"])
++                batch.append(job)
++                owned.append(job)
++            staged.append((c, sts, owned))
++
++        def finish_chunks():
++            outs = [[None] * nc for _ in QL]
++            for c, sts, owned in staged:
++                PL = [job.Y for job in owned]
++                for i, o in enumerate(pv_stage(c, sts, PL)):
++                    outs[i][c] = o
++            joined = [[join(ops, o[2 * c], o[2 * c + 1] if ch.has(2 * c + 1) else None)
++                       for c in range(ch.n_ct)] for o in outs]
++            return joined[0]
++        return finish_chunks
++
++    if sm_defer is None:
++        res = attend(Qs) if (shared and _KV_SHARE) else [attend([Q])[0] for Q in Qs]
++        return res if shared else res[0]
++    if shared or _SM_JOINT or kpack:
++        raise ValueError("SM_PACK_BTS: this attention keeps one softmax per query chunk")
++    return _defer_softmax(sm_defer, [Qs[0]])
+ 
+ 
+ def prefill_rot_steps(dims) -> set[int]:
+diff --git a/python/tests/test_pack_refresh_cpu.py b/python/tests/test_pack_refresh_cpu.py
+new file mode 100644
+index 00000000..af274166
+--- /dev/null
++++ b/python/tests/test_pack_refresh_cpu.py
+@@ -0,0 +1,191 @@
++"""Several s-periodic ciphertexts that would each take a sparse refresh share one dense refresh."""
++from __future__ import annotations
++
++import os
++
++import numpy as np
++import pytest
++
++from perseus.impl.layout import Dims
++from perseus.impl.ops import FheOps
++from perseus.impl.poly import eval_chebyshev_bsgs, refresh_packed
++from perseus.impl.prefill import recip_lanes, recip_lanes_many
++from perseus.impl.rt import Rt
++
++
++def _session(limit):
++    from perseus.impl import fakecap
++    dims = Dims(1024, 32, 24, 4, 3, 128, 96)
++    fhe, inf = fakecap.make_session(dims, range(1, dims.N), limit=limit, bts_out=4)
++    return fhe, FheOps(inf, fakecap.core)
++
++
++def _periodic(ops, pattern, s):
++    slots = ops.inf.slots
++    vec = np.tile(np.asarray(pattern, dtype=np.float64), slots // s)
++    base = ops.core.encode_token_input(ops.inf, np.zeros(24))
++    ct = ops.add_pt(base, vec)
++    ops.tag_reduce(ct, s)
++    return ct
++
++
++def test_three_periodic_values_take_one_refresh():
++    fhe, ops = _session(limit=40)
++    s = 64
++    patterns = [np.linspace(-1, 1, s), np.linspace(0.2, -0.4, s), np.arange(s) / s]
++    cts = [_periodic(ops, p, s) for p in patterns]
++    before = fhe.n_bootstraps
++    out = refresh_packed(ops, cts)
++    delta = fhe.n_bootstraps - before
++    print(f"direct pack bootstraps {delta}")
++    assert out is not None and delta == 1
++    for got, pattern in zip(out, patterns):
++        vec = np.real(np.asarray(got.vec))
++        np.testing.assert_allclose(vec[:s], pattern, atol=1e-12)
++        np.testing.assert_allclose(vec, np.tile(vec[:s], ops.inf.slots // s), atol=1e-12)
++
++
++def _measure_wall():
++    """Wall above the unpack mask, at the first level a product actually reaches.
++
++    One square of a freshly refreshed ciphertext often stays on the landing while its degree fills. The next one
++    steps the level. The mask is a single multiply of a freshly refreshed value, so it stays below that step.
++    """
++    fhe, ops = _session(limit=10**6)
++    x = _periodic(ops, np.linspace(-0.5, 0.5, 64), 64)
++    ops.fhe.bootstrap(x)
++    land = ops.level(x)
++    z = x
++    chain = [(land, int(z.noise_deg))]
++    for _ in range(6):
++        z = ops.square(z)
++        chain.append((ops.level(z), int(z.noise_deg)))
++    y = _periodic(ops, np.linspace(-0.5, 0.5, 64), 64)
++    ops.fhe.bootstrap(y)
++    masked = ops.mult_pt(y, np.ones(ops.inf.slots))
++    mask_level = ops.level(masked)
++    wall = next((lv for lv, _deg in chain if lv > mask_level), mask_level + 2)
++    print(f"cheb land {land} mask {mask_level} chain {chain} wall {wall}")
++    return wall
++
++
++def test_packed_babies_match_and_refresh_less(monkeypatch):
++    monkeypatch.setenv("CHEB_PACK_BTS", "0")
++    # Degree 16: babies T2..T7, so T3 and T4 are one wave. Every coefficient is nonzero.
++    coeffs = [0.05 * ((-1) ** i) for i in range(17)]
++    s = 64
++    wall = _measure_wall()
++
++    def run(flag):
++        monkeypatch.setenv("CHEB_PACK_BTS", flag)
++        fhe, ops = _session(limit=wall)
++        pattern = np.linspace(-0.8, 0.8, s)
++        x = _periodic(ops, pattern, s)
++        y = eval_chebyshev_bsgs(ops, x, coeffs, -1.0, 1.0)
++        return fhe.n_bootstraps, np.real(np.asarray(y.vec))
++
++    alone, vec_alone = run("0")
++    packed, vec_packed = run("1")
++    diff = float(np.max(np.abs(vec_packed - vec_alone)))
++    print(f"cheb A separate bootstraps {alone}")
++    print(f"cheb B packed bootstraps {packed}")
++    print(f"cheb max abs diff {diff}")
++    assert packed < alone
++    np.testing.assert_allclose(vec_packed, vec_alone, atol=1e-9)
++
++
++def _session_dims(dims, limit):
++    from perseus.impl import fakecap
++    fhe, inf = fakecap.make_session(dims, range(1, dims.N), limit=limit, bts_out=4)
++    return fhe, FheOps(inf, fakecap.core)
++
++
++def _climb(ops, pattern, s, wall):
++    """A fresh s-periodic ciphertext, refreshed, then squared until one more product reaches the wall."""
++    ct = _periodic(ops, pattern, s)
++    ops.fhe.bootstrap(ct)
++    guard = 0
++    while ops.level(ct) + 2 < wall and guard < 30:
++        ct = ops.square(ct)
++        guard += 1
++    return ct
++
++
++def test_three_periodic_values_share_a_sparse_route(monkeypatch):
++    """Three 512-periodic ciphertexts on the wall interleave onto the 2048-slot route: one refresh, the sparse landing."""
++    monkeypatch.setenv("SPARSE_AUTO", "2")
++    monkeypatch.setenv("SPARSE_BTS_SLOTS", "2048,512,1")
++    monkeypatch.setenv("FAKECAP_LANDINGS", "0:32,1:14,256:22,512:22,2048:22")
++    dims = Dims(8192, 32, 24, 8, 4, 128, 96)
++    s, wall = 512, 36
++    patterns = [1.0 + 0.02 * np.sin(np.linspace(0, np.pi, s) + phase) for phase in (0.0, 1.0, 2.0)]
++
++    def hot(ops):
++        with ops.fhe.suppress_auto_bts():
++            return [ops.square(_climb(ops, p, s, wall)) for p in patterns]
++
++    fhe_sep, ops_sep = _session_dims(dims, wall)
++    sep = hot(ops_sep)
++    before = fhe_sep.n_bootstraps
++    for c in sep:
++        fhe_sep.maybe_bootstrap(c)
++    sep_boots = fhe_sep.n_bootstraps - before
++    sep_levels = [ops_sep.level(c) for c in sep]
++
++    fhe, ops = _session_dims(dims, wall)
++    cts = hot(ops)
++    before = fhe.n_bootstraps
++    out = refresh_packed(ops, cts)
++    delta = fhe.n_bootstraps - before
++    levels = [ops.level(c) for c in out]
++    print(f"sparse pack separate {sep_boots} at {sep_levels}, packed {delta} at {levels}")
++    assert sep_boots == 3 and out is not None and delta == 1
++    assert max(levels) <= max(sep_levels) + 2
++    for got, ref in zip(out, sep):
++        vec = np.asarray(got.vec)
++        np.testing.assert_allclose(vec, np.tile(vec[:s], ops.inf.slots // s), atol=1e-12)
++        np.testing.assert_allclose(vec, np.asarray(ref.vec), atol=1e-9)
++
++
++def test_three_denominators_share_the_refresh(monkeypatch):
++    """Three tH-periodic denominators, the softmax row sums. Separate: one sparse refresh each. Packed: one.
++
++    The wall is measured on the dense route before the 512-slot route is turned on. A 512-slot refresh lands
++    lower than a dense one, and the packed refresh is dense, so the wall has to sit above that dense landing.
++    """
++    wall = _measure_wall()
++    monkeypatch.setenv("SPARSE_AUTO", "2")
++    monkeypatch.setenv("SPARSE_BTS_SLOTS", "512,1")
++    monkeypatch.setenv("SM_PACK_BTS", "0")
++    dims = Dims(2048, 32, 24, 8, 4, 128, 96)
++    s = 512
++    t = dims.t
++    a_vals = np.full(t, 1.4)
++    b_vals = np.full(t, 0.6)
++    mu = np.full(t, 0.35)
++    kap = [np.full(t, 0.25)]
++    cheb = (kap, mu)
++    key = ("den",)
++    iters = 2
++    patterns = [1.0 + 0.02 * np.sin(np.linspace(0, np.pi, s) + phase) for phase in (0.0, 1.0, 2.0)]
++
++    def run(flag):
++        monkeypatch.setenv("SM_PACK_BTS", flag)
++        fhe, ops = _session_dims(dims, wall)
++        rt = Rt(ops, dims)
++        Ds = [_climb(ops, p, s, wall) for p in patterns]
++        print(f"softmax {flag} D levels {[ops.level(D) for D in Ds]} wall {wall}")
++        specs = [(rt, D, a_vals, b_vals, iters, key, cheb, None) for D in Ds]
++        before = fhe.n_bootstraps
++        out = [recip_lanes(*sp) for sp in specs] if flag == "0" else recip_lanes_many(specs)
++        return fhe.n_bootstraps - before, [np.asarray(R.vec) for R in out]
++
++    alone, vecs_alone = run("0")
++    packed, vecs_packed = run("1")
++    diff = max(float(np.max(np.abs(a - b))) for a, b in zip(vecs_alone, vecs_packed))
++    print(f"softmax separate bootstraps {alone}")
++    print(f"softmax packed bootstraps {packed}")
++    print(f"softmax max abs diff {diff}")
++    assert packed < alone
++    for a, b in zip(vecs_alone, vecs_packed):
++        np.testing.assert_allclose(b, a, atol=1e-8)
+-- 
+2.50.1 (Apple Git-155)
+

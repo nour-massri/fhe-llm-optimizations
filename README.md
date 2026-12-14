@@ -5,8 +5,8 @@ We study the cost of processing encrypted prompts and generating tokens. This re
 | Experiment | What we measure | Directory |
 | --- | --- | --- |
 | Llama 3.1 8B | Prefill time, GPU memory and attention error | [Profiling](llama/profiling/) · [Attention](llama/) |
-| GPT-2 | Effect of packing inputs on bootstrapping and prefill time | [Bootstrap packing](bootstrap-packing/) · code pending |
-| Speculative decoding | Tokens accepted per verification pass | [Decoding simulation](speculative-decoding/) · code pending |
+| GPT-2 | Effect of packing sparse bootstrap inputs on bootstrap count, prefill time and memory | [Bootstrap packing](bootstrap-packing/) |
+| Speculative decoding | Tokens per round by block size, encrypted verification time and a non-interactive encrypted round | [Speculative decoding](speculative-decoding/) |
 
 ## Check the Llama results
 
@@ -33,4 +33,4 @@ In isolated attention at 1,024 tokens, the median time fell from **403.82 s to 1
 
 Yajvan Ravan, Isaac Kiniti, Alex Wu and Nour Massri
 
-The Llama experiments use [Cerium](llama/runtime/NOTICE.md). See the [Apache 2.0 license](LICENSE.txt).
+The Llama experiments use [Cerium](llama/runtime/NOTICE.md). See the [Apache 2.0 license](LICENSE.txt). The GPT-2 packing and speculative-decoding experiments patch [Perseus](speculative-decoding/NOTICE.md). Those patches are covered by Perseus's Business Source License 1.1, not by Apache 2.0.

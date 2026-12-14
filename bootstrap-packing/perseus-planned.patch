@@ -1,0 +1,1572 @@
+diff --git a/crates/pc-gpu/src/ops.rs b/crates/pc-gpu/src/ops.rs
+index a6108f8..9818943 100644
+--- a/crates/pc-gpu/src/ops.rs
++++ b/crates/pc-gpu/src/ops.rs
+@@ -41,11 +41,13 @@ pub struct OpsCfg {
+     /// Out-of-place ops read their A operand where it is (no copy into the output first) and an A `Rescale` prelude
+     /// rescales into the output (exact: the same words).
+     pub out_of_place: bool,
++    /// Monomial pair X^t, X^(2N - t) for `mult_monomial` (plan packs: pc-program `Kind::MultMonomial`); 0 = none.
++    pub pack_mono: u32,
+ }
+ 
+ impl Default for OpsCfg {
+     fn default() -> Self {
+-        OpsCfg { const_slots: 256, rescale: RescaleKind::CompositeOnePass, fold_scalar: true, out_of_place: true }
++        OpsCfg { const_slots: 256, rescale: RescaleKind::CompositeOnePass, fold_scalar: true, out_of_place: true, pack_mono: 0 }
+     }
+ }
+ 
+@@ -386,6 +388,8 @@ pub struct Ops<'a, W: DevWord> {
+     pub ring: ConstRing<'a, W>,
+     /// `mono[id][i]` = NTT of the monomial X^{N/2} mod q_id (Q ids): `mult_i` multiplies by it.
+     mono: ConstBuf<'a, W>,
++    /// NTT rows of X^t and X^(2N - t) (`OpsCfg::pack_mono`), by power.
++    pack_mono: Vec<(usize, ConstBuf<'a, W>)>,
+     pub rescaler: Rescaler<'a, W>,
+     primes: Vec<u64>,
+     lay: Layout,
+@@ -438,7 +442,8 @@ impl<'a, W: DevWord> Ops<'a, W> {
+     /// Device bytes of the op layer (`MemPlan` sections "ops" and "rescale").
+     pub fn reserve(plan: &mut MemPlan, cfg: &OpsCfg) {
+         let lay = plan.lay;
+-        plan.reserve("ops", ConstRing::<W>::bytes(&lay, cfg.const_slots) + Arena::bytes_for::<W>(lay.nq * lay.n));
++        let monos = if cfg.pack_mono > 0 { 3 } else { 1 };
++        plan.reserve("ops", ConstRing::<W>::bytes(&lay, cfg.const_slots) + monos * Arena::bytes_for::<W>(lay.nq * lay.n));
+         let r = Rescaler::<W>::bytes(plan);
+         plan.reserve("rescale", r);
+     }
+@@ -454,8 +459,25 @@ impl<'a, W: DevWord> Ops<'a, W> {
+             .flat_map_iter(|(&p, &psi)| mono_row(p, psi, n, n / 2).into_iter().map(W::from_u64))
+             .collect();
+         let mono = ConstBuf::new(arena, "ops.mono_i", s, &mono_v)?;
++        let mut pack_mono = vec![];
++        if cfg.pack_mono > 0 {
++            let t = cfg.pack_mono as usize;
++            if t >= n {
++                return Err(shape("OpsCfg::pack_mono", format!("{t} >= N")));
++            }
++            for power in [t, 2 * n - t] {
++                // X^(N + j) = -X^j
++                let (e, neg) = if power >= n { (power - n, true) } else { (power, false) };
++                let v: Vec<W> = ctx.chain.q
++                    .par_iter()
++                    .zip(roots.par_iter())
++                    .flat_map_iter(|(&p, &psi)| mono_row(p, psi, n, e).into_iter().map(move |x| W::from_u64(if neg && x != 0 { p - x } else { x })))
++                    .collect();
++                pack_mono.push((power, ConstBuf::new(arena, "ops.mono_pack", s, &v)?));
++            }
++        }
+         let rescaler = Rescaler::new(arena, s, ctx, cfg.rescale)?;
+-        Ok(Ops { cfg, ring, mono, rescaler, primes: ctx.chain.primes(), lay, rr: None })
++        Ok(Ops { cfg, ring, mono, pack_mono, rescaler, primes: ctx.chain.primes(), lay, rr: None })
+     }
+ 
+     // ── launch helpers (raw PolyRefs: views into Ct batches, scratch, plaintext rows) ─────────────────────────────
+@@ -1138,6 +1160,24 @@ impl<'a, W: DevWord> Ops<'a, W> {
+         }
+         Ok(())
+     }
++    /// `out = X^power * a` (`power` one of `OpsCfg::pack_mono`'s pair): slot j times a root of unity (level, degree and
++    /// scale kept; exact). `out` may be `a`'s rows (`a` None: in place).
++    pub fn mult_monomial<M: DevStrategy<W>>(&mut self, ctx: &Context<'_, W, M>, ex: &mut Executor<'_, W>, sh: &Shadow, out: &mut Ct<'_, W>, a: Option<&Ct<'_, W>>, power: u32) -> Result<()> {
++        let t = self.pack_mono.iter().find(|(p, _)| *p == power as usize).map(|(_, t)| t.vptr()).ok_or_else(|| shape("mult_monomial", format!("no table for X^{power} (OpsCfg::pack_mono {})", self.cfg.pack_mono)))?;
++        let (meta, k, inp) = match a {
++            Some(a) => {
++                Self::check_k("mult_monomial", out.k(), a.k())?;
++                (a.meta, a.k(), a.buf.r())
++            }
++            None => (out.meta, out.k(), out.buf.r()),
++        };
++        let r = sh.mult_i(&meta);
++        let top = self.top(ctx.shape, &meta)?;
++        Self::mul_table(ctx, &ex.compute, out.buf.w(), inp, t, top + 1, k)?;
++        out.meta = r.out;
++        Ok(())
++    }
++
+     pub fn mult_i_inplace<M: DevStrategy<W>>(&mut self, ctx: &Context<'_, W, M>, ex: &mut Executor<'_, W>, sh: &Shadow, a: &mut [Ct<'_, W>]) -> Result<()> {
+         for o in a.iter_mut() {
+             let r = sh.mult_i(&o.meta);
+diff --git a/crates/pc-program/examples/pack_probe.rs b/crates/pc-program/examples/pack_probe.rs
+new file mode 100644
+index 0000000..0197165
+--- /dev/null
++++ b/crates/pc-program/examples/pack_probe.rs
+@@ -0,0 +1,20 @@
++use pc_program::compile::{compile_dir, CompileOpts};
++use std::path::Path;
++
++fn main() {
++    let a: Vec<String> = std::env::args().collect();
++    let dc = compile_dir(Path::new(&a[1]), Path::new(&a[2]), &CompileOpts { keep_going: true, ..Default::default() }).expect("plan dir");
++    let (mut bts, mut packs, mut errs) = (0, 0, 0);
++    for (label, r) in dc.programs {
++        let p = r.unwrap_or_else(|e| panic!("{label}: {e}"));
++        if let Ok(d) = std::env::var("PK_DUMP") {
++            std::fs::write(Path::new(&d).join(format!("{label}.json")), serde_json::to_string(&p).expect("program json")).expect("dump");
++        }
++        let ac = &p.accounting;
++        println!("{label}: sites {} packs {} ({} placements) errors {} {}", p.bts_sites.len(), ac.packs, ac.packed_placements, p.check.errors.len(), p.check.errors.first().cloned().unwrap_or_default().chars().take(220).collect::<String>());
++        bts += p.bts_sites.len();
++        packs += ac.packs;
++        errs += p.check.errors.len();
++    }
++    println!("total sites {bts} packs {packs} errors {errs}");
++}
+diff --git a/crates/pc-program/src/bind.rs b/crates/pc-program/src/bind.rs
+index 79cdaef..23dc714 100644
+--- a/crates/pc-program/src/bind.rs
++++ b/crates/pc-program/src/bind.rs
+@@ -48,6 +48,8 @@ pub enum StepOp {
+     RotateSum { l: u32, g: u32 },
+     Conjugate { g: u32 },
+     MultI,
++    /// ct * X^p (pc-gpu `Ops::mult_monomial`).
++    MultMonomial(u32),
+     Rescale,
+     DropTo(u32),
+     /// Refresh site `site` of the program on `route` (family `kind`).
+@@ -642,6 +644,7 @@ impl<'a, W: DevWord> Bound<'a, W> {
+                     Kind::RotateSum(s) => StepOp::RotateSum { l: list_idx(s), g: list_group[list_idx(s) as usize] },
+                     Kind::Conjugate => StepOp::Conjugate { g: conj },
+                     Kind::MultI => StepOp::MultI,
++                    Kind::MultMonomial(p) => StepOp::MultMonomial(*p),
+                     Kind::Rescale => StepOp::Rescale,
+                     Kind::DropTo(l) => StepOp::DropTo(*l),
+                     Kind::Bootstrap(site) => {
+diff --git a/crates/pc-program/src/compile/alloc.rs b/crates/pc-program/src/compile/alloc.rs
+index 9f46d06..0f6fc3b 100644
+--- a/crates/pc-program/src/compile/alloc.rs
++++ b/crates/pc-program/src/compile/alloc.rs
+@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
+ fn inplace_kind(k: &Kind) -> bool {
+     matches!(
+         k,
+-        Kind::Add | Kind::Sub | Kind::AddPt(_) | Kind::MultPt(_) | Kind::AddConst(_) | Kind::MultConst(_) | Kind::Negate | Kind::MultI | Kind::Rescale | Kind::DropTo(_)
++        Kind::Add | Kind::Sub | Kind::AddPt(_) | Kind::MultPt(_) | Kind::AddConst(_) | Kind::MultConst(_) | Kind::Negate | Kind::MultI | Kind::MultMonomial(_) | Kind::Rescale | Kind::DropTo(_)
+     )
+ }
+ 
+diff --git a/crates/pc-program/src/compile/apply_plan.rs b/crates/pc-program/src/compile/apply_plan.rs
+index 6c2dcc4..958ca11 100644
+--- a/crates/pc-program/src/compile/apply_plan.rs
++++ b/crates/pc-program/src/compile/apply_plan.rs
+@@ -8,13 +8,13 @@
+ //! The Shadow runs alongside (`check::rule`) because the C++ decisions it mirrors read the live state (a realize
+ //! only on degree 2, the StC-first fallback on the input's effective level, a plaintext encoded at its use).
+ use super::check::rule;
+-use super::resolve::{RKind, Resolved};
++use super::resolve::{RKind, RNode, Resolved};
+ use super::RouteEnv;
+ use crate::plan::BlockPlan;
+ use crate::program::{Accounting, BtsSite, CheckReport, Kind, Op, Origin, PtForm, PtRef, SiteKind, Var, VarId};
+ use pc_shadow::route::Landing;
+ use pc_shadow::{CtMeta, Shadow};
+-use std::collections::{BTreeSet, HashMap};
++use std::collections::{BTreeSet, HashMap, HashSet};
+ 
+ pub struct Lowered {
+     pub ops: Vec<Op>,
+@@ -44,6 +44,12 @@ struct Lower<'a> {
+     deliberate_outs: BTreeSet<String>,
+     /// the route the capture recorded for the deliberate refresh being lowered (`RKind::Deliberate::slots`)
+     captured_slots: Option<u32>,
++    /// pack members produced, their refresh deferred to the pack (member -> `plan.file.packs` index)
++    pack_waiting: HashMap<String, usize>,
++    /// packs lowered or given up (their members refresh as planned)
++    pack_done: BTreeSet<usize>,
++    /// packs lowered or given up so far (the nodes waiting on them may run)
++    pack_events: usize,
+ }
+ 
+ impl<'a> Lower<'a> {
+@@ -207,6 +213,15 @@ impl<'a> Lower<'a> {
+     /// The wrapper's op-exit hook on a graph-named output.
+     fn exit_hook(&mut self, name: &str) -> Result<(), String> {
+         if self.placed_left.remove(name) {
++            if let Some(&g) = self.plan.pack_of.get(name) {
++                if !self.pack_done.contains(&g) {
++                    self.pack_waiting.insert(name.to_string(), g);
++                    if self.plan.file.packs[g].members.iter().all(|m| self.pack_waiting.get(m) == Some(&g)) {
++                        return self.pack(g);
++                    }
++                    return Ok(());
++                }
++            }
+             return self.refresh(name, name, SiteKind::Placement, Origin::Placement(name.to_string()), None);
+         }
+         if self.plan.rescale_bound && self.rescale_left.remove(name) {
+@@ -220,6 +235,223 @@ impl<'a> Lower<'a> {
+         Ok(())
+     }
+ 
++    /// An op on scratch vars (`~` names: never graph-bound, unchecked by the ceiling).
++    fn tmp(&mut self, kind: Kind, ins: Vec<VarId>, name: String, origin: &Origin) -> Result<VarId, String> {
++        let id = self.emit(kind, ins, std::slice::from_ref(&name), origin.clone())?[0];
++        self.cur.remove(&name);
++        Ok(id)
++    }
++
++    /// Give up pack `g`: its produced members refresh as planned.
++    fn unpack(&mut self, g: usize) -> Result<(), String> {
++        self.pack_done.insert(g);
++        self.pack_events += 1;
++        for m in self.plan.file.packs[g].members.clone() {
++            if self.pack_waiting.remove(&m).is_some() {
++                self.refresh(&m, &m, SiteKind::Placement, Origin::Placement(m.clone()), None)?;
++            }
++        }
++        Ok(())
++    }
++
++    /// The state member `m`'s planned refresh leaves it in: the plan's pin, else the planned route's landing (realized
++    /// iff the plan realizes it), and whether it realizes.
++    fn planned_state(&self, m: &str) -> Result<(u32, u8, bool), String> {
++        let realize = !self.plan.rescale_bound || self.rescale_left.contains(m);
++        let s = &self.plan.file.summary;
++        if let Some(&l) = s.final_named_levels.get(m) {
++            return Ok((l, s.final_named_degs.get(m).copied().unwrap_or(1), realize));
++        }
++        let input = self.meta(*self.cur.get(m).ok_or("unbound pack member")?);
++        let mut route = self.env.route_tagged(m, self.plan, self.tags.get(m));
++        route = self.keep_planned_landing(m, m, &input, route);
++        let r = self.sh.bootstrap(&input, &route).map_err(|e| format!("refresh {m}: {e}"))?;
++        Ok(if realize { (r.out.level, 1, true) } else { (r.out.level - self.sh.unit(), 2, false) })
++    }
++
++    /// Pack `g` (`plan::Pack`), every member produced and unread: on the largest raise drop that meets every member's
++    /// planned state, else the members' planned refreshes.
++    fn pack(&mut self, g: usize) -> Result<(), String> {
++        let pk = self.plan.file.packs[g].clone();
++        self.pack_done.insert(g);
++        self.pack_events += 1;
++        for m in &pk.members {
++            self.pack_waiting.remove(m);
++        }
++        let p = &self.plan.file;
++        let same = |f: &dyn Fn(&str) -> Option<String>| pk.members.iter().all(|m| f(m) == f(&pk.members[0]));
++        let uniform = same(&|m| p.prescale.get(m).map(|x| x.to_string()))
++            && same(&|m| p.offset.get(m).map(|x| x.to_string()))
++            && same(&|m| p.correction_factor.get(m).map(|_| String::new()))
++            && pk.members.iter().all(|m| !self.plan.real_route.contains(m))
++            && !std::env::var("PC_PACK_DEFER_ONLY").is_ok_and(|v| v == "1");
++        // the largest member CF: the pre-scale 2^(ref - CF) that keeps the largest member in EvalMod's range
++        let cf = pk.members.iter().filter_map(|m| p.correction_factor.get(m).copied()).max();
++        // a member refreshes at the pack's CF (one above the largest): one planned CF below by more than the spread
++        // loses that many bits of its absolute precision (a CF-6 member beside a CF-14 one: GPT-2 block 5's 4.7e3)
++        let spread: u32 = std::env::var("PC_PACK_CF_SPREAD").ok().and_then(|v| v.parse().ok()).unwrap_or(3);
++        let cf_lo = pk.members.iter().map(|m| p.correction_factor.get(m).copied().unwrap_or(self.env.base(pk.slots).cf.unwrap_or(0))).min();
++        let uniform = uniform && cf.zip(cf_lo).map_or(true, |(hi, lo)| hi - lo.min(hi) <= spread);
++        if uniform {
++            let want = pk.members.iter().map(|m| self.planned_state(m)).collect::<Result<Vec<_>, _>>()?;
++            let dmin = pk.members.iter().map(|m| self.env.route_tagged(m, self.plan, self.tags.get(m)).raise_drop).min().unwrap_or(0);
++            let mut drops: Vec<u32> = self.sh.cfg.bts.raise_drops.iter().copied().chain([0, self.env.base(pk.slots).raise_drop]).filter(|&d| d <= dmin).collect();
++            drops.sort_unstable_by(|a, b| b.cmp(a));
++            drops.dedup();
++            let ins: Vec<VarId> = pk.members.iter().map(|m| self.cur[m]).collect();
++            let names: Vec<String> = ins.iter().map(|&v| self.vars[v as usize].name.clone()).collect();
++            let save = (self.ops.len(), self.vars.len(), self.sites.len(), self.pt_refs.len(), self.acct.clone());
++            for d in drops {
++                // an op the Shadow refuses (a packed input past the raise's room) is a failed attempt, like a miss
++                let res = self.try_pack(&pk, &ins, &want, d, cf);
++                if std::env::var("PK_DEBUG").is_ok() {
++                    let st: Vec<String> = ins.iter().map(|&v| format!("{}@({},{})", self.vars[v as usize].name, self.vars[v as usize].meta.level, self.vars[v as usize].meta.deg)).collect();
++                    let got: Vec<String> = pk.members.iter().map(|m| self.cur.get(m).map(|&v| format!("({},{})", self.vars[v as usize].meta.level, self.vars[v as usize].meta.deg)).unwrap_or_default()).collect();
++                    eprintln!("PK {:?} ins {:?} want {:?} drop {d} cf {cf:?} -> {:?} got {:?}", pk.members, st, want, res, got);
++                }
++                if res.unwrap_or(false) {
++                    for (m, w) in pk.members.iter().zip(&want) {
++                        if w.2 {
++                            self.rescale_left.remove(m);
++                        }
++                    }
++                    let k = pk.members.len();
++                    self.acct.packs += 1;
++                    self.acct.packed_placements += k;
++                    self.acct.pack_ops += (self.ops.len() - save.0) as i64 - (self.acct.rescales - save.4.rescales) as i64 - k as i64;
++                    return Ok(());
++                }
++                self.ops.truncate(save.0);
++                self.vars.truncate(save.1);
++                self.sites.truncate(save.2);
++                self.pt_refs.truncate(save.3);
++                self.acct = save.4.clone();
++                for ((m, &v), n) in pk.members.iter().zip(&ins).zip(&names) {
++                    self.vars[v as usize].name = n.clone();
++                    self.cur.insert(m.clone(), v);
++                }
++            }
++        }
++        for m in &pk.members {
++            self.refresh(m, m, SiteKind::Placement, Origin::Placement(m.clone()), None)?;
++        }
++        Ok(())
++    }
++
++    /// One attempt at a pack on raise drop `drop`: false (or an error) when a member would end deeper than planned or
++    /// an op is refused (the caller rolls back). Two members of one state on twice their period pack mask-free:
++    /// z = a + X^t b, with X^t's slot values phi of period `slots` and phi(j + period) = -phi(j) (t = N / (2 slots)),
++    /// so a = (z + rot(z, period)) / 2 and b = X^-t (z - rot(z, period)) / 2: no level before the refresh (the planned
++    /// inputs sit at the raise's ceiling), one after (the halving), and the CF one up for |a| + |b|. Otherwise each
++    /// member is masked into its window (one level before) and unmasked and replicated after.
++    fn try_pack(&mut self, pk: &crate::plan::Pack, ins: &[VarId], want: &[(u32, u8, bool)], drop: u32, cf: Option<u32>) -> Result<bool, String> {
++        let unit = self.sh.unit();
++        let m0 = pk.members[0].clone();
++        let origin = Origin::Placement(m0.clone());
++        let n = self.env.ring_dim;
++        let mono = ins.len() == 2 && pk.slots == 2 * pk.period && n % (2 * pk.slots) == 0;
++        let mask = |lw: &mut Self, i: usize, v: VarId| -> u32 {
++            let level = lw.meta(v).effective_level(unit);
++            lw.pt_refs.push(PtRef { name: format!("pack.r{}.s{}.w{i}", pk.slots, pk.period), level, deg: 1, form: PtForm::Cached, captured_level: None });
++            (lw.pt_refs.len() - 1) as u32
++        };
++        for m in &pk.members {
++            self.demote(m, "pre");
++        }
++        let mut ins = ins.to_vec();
++        let (a, b) = (self.meta(ins[0]), self.meta(ins[1]));
++        if mono && (a.level, a.deg) != (b.level, b.deg) {
++            if std::env::var("PC_PACK_ALIGN").is_ok_and(|v| v == "0") {
++                return Ok(false);
++            }
++            // realize both (the effective level stays); the merge's add then brings the richer to the deeper with its
++            // scalar adjust and rescale (a DropTo moves the level only, leaving the richer at its own scale)
++            for (i, v) in ins.iter_mut().enumerate() {
++                if self.meta(*v).deg == 2 {
++                    self.acct.rescales += 1;
++                    *v = self.tmp(Kind::Rescale, vec![*v], format!("{}~pkal", pk.members[i]), &origin)?;
++                }
++            }
++        }
++        let (a, b) = (self.meta(ins[0]), self.meta(ins[1]));
++        if mono && (a.level, a.deg) == (b.level, b.deg) && a.nf > 0.0 && ((a.nf - b.nf) / a.nf).abs() > 1e-9 {
++            // the add adjusts across levels only: one state at two scales would sum b at the ratio of the scales
++            return Ok(false);
++        }
++        let t = n / (2 * pk.slots);
++        let acc = if mono {
++            let xb = self.tmp(Kind::MultMonomial(t), vec![ins[1]], format!("{}~pkx", pk.members[1]), &origin)?;
++            self.tmp(Kind::Add, vec![ins[0], xb], format!("{m0}~pkz"), &origin)?
++        } else {
++            let mut acc: Option<VarId> = None;
++            for (i, &v) in ins.iter().enumerate() {
++                let pt = mask(self, i, v);
++                let w = self.tmp(Kind::MultPt(pt), vec![v], format!("{}~pk", pk.members[i]), &origin)?;
++                acc = Some(match acc {
++                    None => w,
++                    Some(a) => self.tmp(Kind::Add, vec![a, w], format!("{m0}~pk{i}"), &origin)?,
++                });
++            }
++            acc.ok_or("empty pack")?
++        };
++        let input = self.meta(acc);
++        let cf = if mono { cf.map(|c| c + 1) } else { cf };
++        let route = pc_shadow::Route { raise_drop: drop, cf, ..self.env.base(pk.slots) };
++        let Ok(r) = self.sh.bootstrap(&input, &route) else { return Ok(false) };
++        let Some(level) = r.out.level.checked_sub(unit) else { return Ok(false) };
++        self.sites.push(BtsSite {
++            var: m0.clone(),
++            kind: SiteKind::Placement,
++            route,
++            input,
++            landing: Landing { level, deg: 2 },
++            realize: true,
++            prescale: self.plan.file.prescale.get(&m0).copied(),
++            offset: self.plan.file.offset.get(&m0).copied(),
++        });
++        let sid = (self.sites.len() - 1) as u32;
++        self.acct.bootstraps += 1;
++        let mut b = self.tmp(Kind::Bootstrap(sid), vec![acc], format!("{m0}~pkraw"), &origin)?;
++        if self.meta(b).deg == 2 {
++            self.acct.rescales += 1;
++            b = self.tmp(Kind::Rescale, vec![b], format!("{m0}~pkbts"), &Origin::Realize(m0.clone()))?;
++        }
++        let outs: Vec<VarId> = if mono {
++            let half = Kind::MultConst(crate::program::Scalar { value: 0.5, exact: true });
++            let r = self.tmp(Kind::Rotate(pk.period as i64), vec![b], format!("{m0}~pkr"), &origin)?;
++            let s2 = self.tmp(Kind::Add, vec![b, r], format!("{}~pks", pk.members[0]), &origin)?;
++            let d2 = self.tmp(Kind::Sub, vec![b, r], format!("{}~pkd", pk.members[1]), &origin)?;
++            let d2 = self.tmp(Kind::MultMonomial(2 * n - t), vec![d2], format!("{}~pkxi", pk.members[1]), &origin)?;
++            vec![
++                self.tmp(half.clone(), vec![s2], format!("{}~pku", pk.members[0]), &origin)?,
++                self.tmp(half, vec![d2], format!("{}~pku", pk.members[1]), &origin)?,
++            ]
++        } else {
++            let steps: Vec<i64> = (1..(pk.slots / pk.period) as i64).map(|j| j * pk.period as i64).collect();
++            let mut outs = vec![];
++            for (i, m) in pk.members.iter().enumerate() {
++                let pt = mask(self, i, b);
++                let w = self.tmp(Kind::MultPt(pt), vec![b], format!("{m}~pku"), &origin)?;
++                outs.push(self.tmp(Kind::RotateSum(steps.clone()), vec![w], format!("{m}~pkrep"), &origin)?);
++            }
++            outs
++        };
++        for (i, m) in pk.members.iter().enumerate() {
++            let mut w = outs[i];
++            let (wl, wd, realize) = want[i];
++            if realize && self.meta(w).deg == 2 {
++                self.acct.rescales += 1;
++                w = self.tmp(Kind::Rescale, vec![w], format!("{m}~pkrs"), &Origin::Realize(m.clone()))?;
++            }
++            let got = self.meta(w);
++            if got.level > wl || got.deg != wd {
++                return Ok(false);
++            }
++            self.vars[w as usize].name = m.clone();
++            self.cur.insert(m.clone(), w);
++        }
++        Ok(true)
++    }
+ }
+ 
+ pub fn lower(
+@@ -245,6 +477,9 @@ pub fn lower(
+         check: CheckReport::default(),
+         deliberate_outs: BTreeSet::new(),
+         captured_slots: None,
++        pack_waiting: HashMap::new(),
++        pack_done: BTreeSet::new(),
++        pack_events: 0,
+     };
+     let mut inputs = vec![];
+     for name in &r.inputs {
+@@ -254,146 +489,46 @@ pub fn lower(
+         inputs.push(id);
+     }
+     let unit = sh.unit();
+-    for n in &r.nodes {
+-        let res: Result<(), String> = (|| {
+-            let ins: Vec<VarId> = n
+-                .ins
+-                .iter()
+-                .map(|x| lw.cur.get(x).copied().ok_or_else(|| format!("reads {x}, which nothing produced")))
+-                .collect::<Result<_, _>>()?;
+-            let out = n.outs[0].clone();
+-            let origin = Origin::Node(n.idx);
+-            let pt_ref = |lw: &mut Lower, p: usize| -> u32 {
+-                let d = &r.pts[p];
+-                let a = lw.meta(ins[0]);
+-                let (level, deg) = match (d.form, d.fixed) {
+-                    (PtForm::Slot, Some(f)) => f,
+-                    // the Python impl's encode_like: the ciphertext's effective level, degree 1
+-                    _ => (a.effective_level(unit), 1),
+-                };
+-                if d.captured_level.is_some_and(|c| c != level) {
+-                    lw.check.pt_relevels += 1;
+-                }
+-                lw.pt_refs.push(PtRef { name: d.name.clone(), level, deg, form: d.form, captured_level: d.captured_level });
+-                (lw.pt_refs.len() - 1) as u32
+-            };
+-            let leaf = |k: Kind| Some(k);
+-            let kind = match &n.kind {
+-                RKind::Add => leaf(Kind::Add),
+-                RKind::Sub => leaf(Kind::Sub),
+-                RKind::AddPt(p) => {
+-                    let id = pt_ref(&mut lw, *p);
+-                    leaf(Kind::AddPt(id))
+-                }
+-                RKind::MultPt(p) => {
+-                    let id = pt_ref(&mut lw, *p);
+-                    leaf(Kind::MultPt(id))
+-                }
+-                RKind::AddConst(c) => leaf(Kind::AddConst(*c)),
+-                RKind::MultConst(c) => leaf(Kind::MultConst(*c)),
+-                RKind::Mult => leaf(Kind::Mult),
+-                RKind::Square => leaf(Kind::Square),
+-                RKind::Negate => leaf(Kind::Negate),
+-                RKind::Rotate(k) => leaf(Kind::Rotate(*k)),
+-                RKind::RotateSum(s) => leaf(Kind::RotateSum(s.clone())),
+-                RKind::Conjugate => leaf(Kind::Conjugate),
+-                RKind::MultI => leaf(Kind::MultI),
+-                RKind::Clone | RKind::LevelHint { .. } => {
+-                    lw.acct.elided += 1;
+-                    lw.cur.insert(out.clone(), ins[0]);
+-                    None
+-                }
+-                RKind::LevelReduce { target } => {
+-                    if *target > lw.meta(ins[0]).level && lw.meta(ins[0]).deg == 2 {
+-                        // the device's drop moves the level only, so a pending rescale paid after it would divide by
+-                        // the prime of the level it was dropped to: the rescale is paid first (measured on Gemma-2's
+-                        // LM head drop: the logits 9 % off); later rescale_after anchors on it find degree 1 and pass
+-                        lw.acct.rescales += 1;
+-                        let r = lw.emit(Kind::Rescale, vec![ins[0]], &[format!("{out}~rsd")], origin.clone())?;
+-                        if *target > lw.meta(r[0]).level {
+-                            lw.emit(Kind::DropTo(*target), r, &[out.clone()], origin.clone())?;
+-                        } else {
+-                            lw.cur.insert(out.clone(), r[0]);
+-                        }
+-                        lw.exit_hook(&out)?;
+-                        return Ok(());
+-                    }
+-                    if *target > lw.meta(ins[0]).level {
+-                        leaf(Kind::DropTo(*target))
+-                    } else {
+-                        lw.acct.elided += 1;
+-                        lw.cur.insert(out.clone(), ins[0]);
+-                        None
+-                    }
+-                }
+-                RKind::Hint { thr, acct } => {
+-                    let a = lw.meta(ins[0]);
+-                    let fired = if plan.hints_bound {
+-                        plan.hint_fire.contains(&out)
+-                    } else {
+-                        let lv = if *acct { a.effective_level(unit) } else { a.level };
+-                        lv > *thr
+-                    };
+-                    lw.cur.insert(out.clone(), ins[0]);
+-                    if fired {
+-                        if lw.placed_left.remove(&out) {
+-                            lw.acct.placements_on_hints += 1;
+-                        }
+-                        lw.refresh(&out, &out, SiteKind::Hint, origin.clone(), None)?;
+-                    } else {
+-                        lw.acct.elided += 1;
+-                    }
+-                    None
+-                }
+-                RKind::Deliberate { level, deg, real, slots } => {
+-                    lw.deliberate_outs.insert(out.clone());
+-                    lw.cur.insert(out.clone(), ins[0]);
+-                    lw.captured_slots = *slots;
+-                    lw.refresh(&out, &out, SiteKind::Deliberate, origin.clone(), Some(Landing { level: *level, deg: *deg }))?;
+-                    if *real && lw.env.real_enabled {
+-                        // `bootstrap_real` (v2 args.route.real): the real-payload chain on the same route family
+-                        // (the perseus wrapper's set_real_payload scope; the landing is the same)
+-                        if let Some(s) = lw.sites.last_mut() {
+-                            s.route.real = true;
+-                        }
++    // a node reading a pack member that waits for the pack's last member (or a node so deferred) waits too: the lowering
++    // runs it once the pack refreshed, interleaving independent chains (a valid topological order; levels follow the
++    // dataflow, not the order); what still waits at the end gives its packs up, oldest first
++    let mut queue: Vec<&RNode> = vec![];
++    let mut deferred: HashSet<String> = HashSet::new();
++    let mut events = 0usize;
++    let mut nodes = r.nodes.iter();
++    loop {
++        if lw.pack_events != events && !queue.is_empty() {
++            events = lw.pack_events;
++            let mut rest = vec![];
++            for q in std::mem::take(&mut queue) {
++                if q.ins.iter().any(|x| lw.pack_waiting.contains_key(x) || deferred.contains(x)) {
++                    rest.push(q);
++                } else {
++                    for o in &q.outs {
++                        deferred.remove(o);
+                     }
+-                    // the code's own bootstrap() records without the op-exit hook
+-                    return Ok(());
++                    lower_node(&mut lw, r, plan, unit, q);
+                 }
+-                RKind::Finish { level, deg, desc, lands, descs } => {
+-                    lw.acct.finishes += 1;
+-                    let outs: Vec<Landing> = if lands.iter().all(|&l| l == (*level, *deg)) { vec![] } else { lands.iter().map(|&(level, deg)| Landing { level, deg }).collect() };
+-                    let kind = Kind::Finish { landing: Landing { level: *level, deg: *deg }, desc: merged_desc(desc, descs), outs };
+-                    let origin = if n.merged.is_empty() {
+-                        origin.clone()
+-                    } else {
+-                        Origin::Nodes(std::iter::once(n.idx).chain(n.merged.iter().copied()).collect())
+-                    };
+-                    lw.emit(kind, ins.clone(), &n.outs, origin)?;
+-                    for o in &n.outs {
+-                        lw.exit_hook(o)?;
+-                    }
+-                    return Ok(());
+-                }
+-                RKind::FoldBootstrap { .. } => {
+-                    return Err("fold_bootstrap is not lowered (no shipped graph records one)".into());
+-                }
+-            };
+-            if let Some(k) = kind {
+-                lw.emit(k, ins, &[out.clone()], origin)?;
+             }
+-            lw.exit_hook(&out)?;
+-            Ok(())
+-        })();
+-        if let Err(msg) = res {
+-            lw.check.errors.push(format!("node {} {:?} -> {:?} ({}): {msg}", n.idx, n.kind, n.outs, n.step));
+-            // keep going: bind the outputs to their inputs so later nodes still resolve
+-            if let Some(&a) = n.ins.first().and_then(|x| lw.cur.get(x)) {
+-                for o in &n.outs {
+-                    lw.cur.entry(o.clone()).or_insert(a);
+-                }
++            queue = rest;
++            continue;
++        }
++        let Some(n) = nodes.next() else {
++            let Some(g) = lw.pack_waiting.values().copied().min() else { break };
++            if let Err(msg) = lw.unpack(g) {
++                lw.check.errors.push(format!("pack {g}: {msg}"));
+             }
++            continue;
++        };
++        if n.ins.iter().any(|x| lw.pack_waiting.contains_key(x) || deferred.contains(x)) {
++            deferred.extend(n.outs.iter().cloned());
++            queue.push(n);
++            continue;
+         }
++        lower_node(&mut lw, r, plan, unit, n);
++    }
++    for q in &queue {
++        lw.check.errors.push(format!("node {} {:?} -> {:?}: still waits for a pack", q.idx, q.kind, q.outs));
+     }
+     for v in &lw.placed_left {
+         lw.check.errors.push(format!("placement on {v}: no op produced it"));
+@@ -423,6 +558,150 @@ pub fn lower(
+     }
+ }
+ 
++/// Lower one resolved node (the plan's decisions on its outputs applied); an error is recorded and the outputs bound
++/// to the first input so later nodes still resolve.
++fn lower_node(lw: &mut Lower<'_>, r: &Resolved, plan: &BlockPlan, unit: u32, n: &RNode) {
++    let res: Result<(), String> = (|| {
++        let ins: Vec<VarId> = n
++            .ins
++            .iter()
++            .map(|x| lw.cur.get(x).copied().ok_or_else(|| format!("reads {x}, which nothing produced")))
++            .collect::<Result<_, _>>()?;
++        let out = n.outs[0].clone();
++        let origin = Origin::Node(n.idx);
++        let pt_ref = |lw: &mut Lower, p: usize| -> u32 {
++            let d = &r.pts[p];
++            let a = lw.meta(ins[0]);
++            let (level, deg) = match (d.form, d.fixed) {
++                (PtForm::Slot, Some(f)) => f,
++                // the Python impl's encode_like: the ciphertext's effective level, degree 1
++                _ => (a.effective_level(unit), 1),
++            };
++            if d.captured_level.is_some_and(|c| c != level) {
++                lw.check.pt_relevels += 1;
++            }
++            lw.pt_refs.push(PtRef { name: d.name.clone(), level, deg, form: d.form, captured_level: d.captured_level });
++            (lw.pt_refs.len() - 1) as u32
++        };
++        let leaf = |k: Kind| Some(k);
++        let kind = match &n.kind {
++            RKind::Add => leaf(Kind::Add),
++            RKind::Sub => leaf(Kind::Sub),
++            RKind::AddPt(p) => {
++                let id = pt_ref(lw, *p);
++                leaf(Kind::AddPt(id))
++            }
++            RKind::MultPt(p) => {
++                let id = pt_ref(lw, *p);
++                leaf(Kind::MultPt(id))
++            }
++            RKind::AddConst(c) => leaf(Kind::AddConst(*c)),
++            RKind::MultConst(c) => leaf(Kind::MultConst(*c)),
++            RKind::Mult => leaf(Kind::Mult),
++            RKind::Square => leaf(Kind::Square),
++            RKind::Negate => leaf(Kind::Negate),
++            RKind::Rotate(k) => leaf(Kind::Rotate(*k)),
++            RKind::RotateSum(s) => leaf(Kind::RotateSum(s.clone())),
++            RKind::Conjugate => leaf(Kind::Conjugate),
++            RKind::MultI => leaf(Kind::MultI),
++            RKind::Clone | RKind::LevelHint { .. } => {
++                lw.acct.elided += 1;
++                lw.cur.insert(out.clone(), ins[0]);
++                None
++            }
++            RKind::LevelReduce { target } => {
++                if *target > lw.meta(ins[0]).level && lw.meta(ins[0]).deg == 2 {
++                    // the device's drop moves the level only, so a pending rescale paid after it would divide by
++                    // the prime of the level it was dropped to: the rescale is paid first (measured on Gemma-2's
++                    // LM head drop: the logits 9 % off); later rescale_after anchors on it find degree 1 and pass
++                    lw.acct.rescales += 1;
++                    let r = lw.emit(Kind::Rescale, vec![ins[0]], &[format!("{out}~rsd")], origin.clone())?;
++                    if *target > lw.meta(r[0]).level {
++                        lw.emit(Kind::DropTo(*target), r, &[out.clone()], origin.clone())?;
++                    } else {
++                        lw.cur.insert(out.clone(), r[0]);
++                    }
++                    lw.exit_hook(&out)?;
++                    return Ok(());
++                }
++                if *target > lw.meta(ins[0]).level {
++                    leaf(Kind::DropTo(*target))
++                } else {
++                    lw.acct.elided += 1;
++                    lw.cur.insert(out.clone(), ins[0]);
++                    None
++                }
++            }
++            RKind::Hint { thr, acct } => {
++                let a = lw.meta(ins[0]);
++                let fired = if plan.hints_bound {
++                    plan.hint_fire.contains(&out)
++                } else {
++                    let lv = if *acct { a.effective_level(unit) } else { a.level };
++                    lv > *thr
++                };
++                lw.cur.insert(out.clone(), ins[0]);
++                if fired {
++                    if lw.placed_left.remove(&out) {
++                        lw.acct.placements_on_hints += 1;
++                    }
++                    lw.refresh(&out, &out, SiteKind::Hint, origin.clone(), None)?;
++                } else {
++                    lw.acct.elided += 1;
++                }
++                None
++            }
++            RKind::Deliberate { level, deg, real, slots } => {
++                lw.deliberate_outs.insert(out.clone());
++                lw.cur.insert(out.clone(), ins[0]);
++                lw.captured_slots = *slots;
++                lw.refresh(&out, &out, SiteKind::Deliberate, origin.clone(), Some(Landing { level: *level, deg: *deg }))?;
++                if *real && lw.env.real_enabled {
++                    // `bootstrap_real` (v2 args.route.real): the real-payload chain on the same route family
++                    // (the perseus wrapper's set_real_payload scope; the landing is the same)
++                    if let Some(s) = lw.sites.last_mut() {
++                        s.route.real = true;
++                    }
++                }
++                // the code's own bootstrap() records without the op-exit hook
++                return Ok(());
++            }
++            RKind::Finish { level, deg, desc, lands, descs } => {
++                lw.acct.finishes += 1;
++                let outs: Vec<Landing> = if lands.iter().all(|&l| l == (*level, *deg)) { vec![] } else { lands.iter().map(|&(level, deg)| Landing { level, deg }).collect() };
++                let kind = Kind::Finish { landing: Landing { level: *level, deg: *deg }, desc: merged_desc(desc, descs), outs };
++                let origin = if n.merged.is_empty() {
++                    origin.clone()
++                } else {
++                    Origin::Nodes(std::iter::once(n.idx).chain(n.merged.iter().copied()).collect())
++                };
++                lw.emit(kind, ins.clone(), &n.outs, origin)?;
++                for o in &n.outs {
++                    lw.exit_hook(o)?;
++                }
++                return Ok(());
++            }
++            RKind::FoldBootstrap { .. } => {
++                return Err("fold_bootstrap is not lowered (no shipped graph records one)".into());
++            }
++        };
++        if let Some(k) = kind {
++            lw.emit(k, ins, &[out.clone()], origin)?;
++        }
++        lw.exit_hook(&out)?;
++        Ok(())
++    })();
++    if let Err(msg) = res {
++        lw.check.errors.push(format!("node {} {:?} -> {:?} ({}): {msg}", n.idx, n.kind, n.outs, n.step));
++        // keep going: bind the outputs to their inputs so later nodes still resolve
++        if let Some(&a) = n.ins.first().and_then(|x| lw.cur.get(x)) {
++            for o in &n.outs {
++                lw.cur.entry(o.clone()).or_insert(a);
++            }
++        }
++    }
++}
++
+ /// One descriptor for a merged finish: the first sibling's, plus `raise_drops` (one per output, op order) when the
+ /// siblings' `raise_drop` differ (a PCMM with per-output raise drops: gate_up's up half).
+ fn merged_desc(first: &Option<String>, descs: &[Option<String>]) -> Option<String> {
+diff --git a/crates/pc-program/src/compile/check.rs b/crates/pc-program/src/compile/check.rs
+index 2edf75f..3741b7b 100644
+--- a/crates/pc-program/src/compile/check.rs
++++ b/crates/pc-program/src/compile/check.rs
+@@ -87,7 +87,7 @@ pub fn rule(sh: &Shadow, kind: &Kind, ins: &[CtMeta], pts: &[PtRef], sites: &[Bt
+             one(1)?;
+             sh.conjugate(&ins[0])
+         }
+-        Kind::MultI => {
++        Kind::MultI | Kind::MultMonomial(_) => {
+             one(1)?;
+             sh.mult_i(&ins[0])
+         }
+diff --git a/crates/pc-program/src/plan.rs b/crates/pc-program/src/plan.rs
+index 84a18a8..c90ccc0 100644
+--- a/crates/pc-program/src/plan.rs
++++ b/crates/pc-program/src/plan.rs
+@@ -19,6 +19,18 @@ pub struct Placement {
+     pub target_var: String,
+ }
+ 
++/// Placement targets refreshed by one bootstrap after placement: each member's value is `period`-periodic; member i
++/// is masked into window i of a `slots`-periodic ciphertext (slots / period windows), the sum refreshed on the
++/// `slots` route, and every member unmasked and replicated back to `period`. The lowering packs only when the result
++/// meets every member's planned landing (else, and when a member is read before the last one is produced, the
++/// members refresh as planned), so a pack never adds a refresh.
++#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
++pub struct Pack {
++    pub members: Vec<String>,
++    pub period: u32,
++    pub slots: u32,
++}
++
+ #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+ pub struct Rules {
+     #[serde(default)]
+@@ -68,6 +80,8 @@ pub struct PlacementFile {
+     pub rules: Rules,
+     #[serde(default)]
+     pub placements: Vec<Placement>,
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub packs: Vec<Pack>,
+     #[serde(default)]
+     pub weight_levels: BTreeMap<String, u32>,
+     #[serde(default)]
+@@ -114,6 +128,8 @@ pub struct BlockPlan {
+     pub rescale_bound: bool,
+     pub real_route: BTreeSet<String>,
+     pub shipped_order: BTreeSet<String>,
++    /// Placement target -> its pack (`file.packs` index).
++    pub pack_of: BTreeMap<String, usize>,
+ }
+ 
+ impl BlockPlan {
+@@ -138,8 +154,21 @@ impl BlockPlan {
+                 placed.insert(pl.target_var.clone());
+             }
+         }
++        let mut pack_of = BTreeMap::new();
++        for (g, pk) in file.packs.iter().enumerate() {
++            let k = pk.members.len() as u32;
++            if k < 2 || pk.period == 0 || pk.slots % pk.period != 0 || k > pk.slots / pk.period || !(pk.slots / pk.period).is_power_of_two() {
++                return Err(Error::Plan { path: path.into(), msg: format!("pack {g}: {k} members of period {} on {} slots", pk.period, pk.slots) });
++            }
++            for m in &pk.members {
++                if !placed.contains(m) || pack_of.insert(m.clone(), g).is_some() {
++                    return Err(Error::Plan { path: path.into(), msg: format!("pack {g}: {m} is not a placement target of one pack") });
++                }
++            }
++        }
+         let set = |v: &Option<Vec<String>>| v.iter().flatten().cloned().collect::<BTreeSet<_>>();
+         Ok(BlockPlan {
++            pack_of,
+             path: path.into(),
+             placed,
+             hint_fire: set(&file.hint_fire),
+diff --git a/crates/pc-program/src/program.rs b/crates/pc-program/src/program.rs
+index 6f87989..8aa8903 100644
+--- a/crates/pc-program/src/program.rs
++++ b/crates/pc-program/src/program.rs
+@@ -65,6 +65,8 @@ pub enum Kind {
+     RotateSum(Vec<i64>),
+     Conjugate,
+     MultI,
++    /// ct * X^p (p in [0, 2N)): every slot times a root of unity, level and degree kept (plan packs).
++    MultMonomial(u32),
+     /// Pay the pending rescale (plan anchor or landing realize).
+     Rescale,
+     /// Drop limbs to this level (`level_reduce`).
+@@ -117,6 +119,7 @@ impl Kind {
+             Kind::RotateSum(_) => "rotate_sum",
+             Kind::Conjugate => "conjugate",
+             Kind::MultI => "mult_i",
++            Kind::MultMonomial(_) => "mult_monomial",
+             Kind::Rescale => "rescale",
+             Kind::DropTo(_) => "drop_to",
+             Kind::Bootstrap(_) => "bootstrap",
+@@ -323,13 +326,21 @@ pub struct Accounting {
+     pub hint_bootstraps: usize,
+     pub deliberate_bootstraps: usize,
+     pub finishes: usize,
++    /// Plan packs lowered to one refresh (`plan::Pack`), the placements they cover, and the ops they emit beyond
++    /// one refresh per covered placement (masks, sums, replicating rotations; rescales counted in `rescales`).
++    #[serde(default)]
++    pub packs: usize,
++    #[serde(default)]
++    pub packed_placements: usize,
++    #[serde(default)]
++    pub pack_ops: i64,
+ }
+ 
+ impl Accounting {
+-    /// graph - autos + placements == ops + elided + merged + fused + placements_on_hints - rescales.
++    /// graph - autos + placements == ops + elided + merged + fused + placements_on_hints - rescales - pack_ops.
+     pub fn balanced(&self) -> bool {
+         let lhs = self.graph_nodes as i64 - self.erased_autos as i64 + self.placements as i64;
+-        let rhs = (self.ops + self.elided + self.merged + self.fused + self.placements_on_hints) as i64 - self.rescales as i64;
++        let rhs = (self.ops + self.elided + self.merged + self.fused + self.placements_on_hints) as i64 - self.rescales as i64 - self.pack_ops;
+         lhs == rhs
+     }
+ }
+diff --git a/crates/pc-program/src/replay.rs b/crates/pc-program/src/replay.rs
+index 1ab9090..066a9dc 100644
+--- a/crates/pc-program/src/replay.rs
++++ b/crates/pc-program/src/replay.rs
+@@ -393,6 +393,13 @@ fn exec_step<'a, W: DevWord, M: DevStrategy<W>>(block: &str, rt: &mut Rt<'_, 'a,
+                 rt.ops.mult_i(ctx, rt.ex, sh, one(o), &[at(st.a)])?
+             }
+         }
++        StepOp::MultMonomial(p) => {
++            if st.inplace {
++                rt.ops.mult_monomial(ctx, rt.ex, sh, o, None, *p)?
++            } else {
++                rt.ops.mult_monomial(ctx, rt.ex, sh, o, Some(at(st.a)), *p)?
++            }
++        }
+         StepOp::Rotate { k, g } => {
+             let a = src_a!();
+             if *g == NONE {
+diff --git a/crates/pc-program/tests/unit.rs b/crates/pc-program/tests/unit.rs
+index adcc408..e61bb16 100644
+--- a/crates/pc-program/tests/unit.rs
++++ b/crates/pc-program/tests/unit.rs
+@@ -290,3 +290,99 @@ fn runtime_shadow_lands_built_sparse_b_routes() {
+     let budget = pc_program::compile::sparse_level_budget(&c).unwrap();
+     assert_eq!(classic.cfg.bts.landings[&128], pc_shadow::route::multi_stage_landing(budget, 2));
+ }
++
++/// Two independent 512-slot placements packed on the 1024-slot route (`plan::Pack`): one refresh, each member unmasked
++/// and replicated back, no deeper than its planned refresh leaves it; a member read before the pack completes, or a
++/// pack that cannot meet the plan, refreshes as planned.
++#[test]
++fn pack_merges_placed_refreshes() {
++    let mut c = cfg();
++    c.set_env("SPARSE_BTS_SLOTS", Some("1024,512,1")).unwrap();
++    c.set_env("FIDESLIB_BTS_RAISE_DROPS", Some("1,2,3,4")).unwrap();
++    let run = |nodes: Vec<serde_json::Value>, plan: serde_json::Value| {
++        let gf: GraphFile = serde_json::from_value(json!({"version": 2, "nodes": nodes})).unwrap();
++        let bg = BlockGraph::from_file(gf, "t", &LoadOpts { level_unit: 2, delib_landing_remap: BTreeMap::new() }).unwrap();
++        let bp = BlockPlan::from_file(serde_json::from_value(plan).unwrap(), "t.json").unwrap();
++        compile_block("t", &bg, &bp, &c, &PlanConfig::default(), &BTreeMap::new(), None, &keep()).unwrap()
++    };
++    // 0: both produced, then read; 1: v_1 read before v_2 exists (the read waits for the pack); 2: v_2 depends on v_1;
++    // 3: v_2 one product deeper than v_1
++    let nodes = |case: u32| match case {
++        0 => vec![
++            node("square", &["anon_1"], &[30], "v_1", 32, 2),
++            node("square", &["anon_2"], &[30], "v_2", 32, 2),
++            node("add", &["v_1", "v_2"], &[32, 32], "v_3", 32, 2),
++        ],
++        1 => vec![
++            node("square", &["anon_1"], &[30], "v_1", 32, 2),
++            node("add", &["v_1", "anon_1"], &[32, 30], "v_3", 32, 2),
++            node("square", &["anon_2"], &[30], "v_2", 32, 2),
++            node("add", &["v_3", "v_2"], &[32, 32], "v_4", 32, 2),
++        ],
++        2 => vec![
++            node("square", &["anon_1"], &[30], "v_1", 32, 2),
++            node("add", &["v_1", "anon_1"], &[32, 30], "v_3", 32, 2),
++            node("square", &["v_3"], &[32], "v_2", 34, 2),
++        ],
++        _ => vec![
++            node("square", &["anon_1"], &[30], "v_1", 32, 2),
++            node("square", &["anon_2"], &[30], "v_5", 32, 2),
++            node("square", &["v_5"], &[32], "v_2", 34, 2),
++            node("add", &["v_1", "v_2"], &[32, 34], "v_3", 34, 2),
++        ],
++    };
++    let plan = |packs: serde_json::Value, pins: serde_json::Value| {
++        json!({
++            "version": 2, "rules": rules(),
++            "placements": [{"type": "bootstrap_after_node", "node_op": "mult", "target_var": "v_1"},
++                           {"type": "bootstrap_after_node", "node_op": "mult", "target_var": "v_2"}],
++            "sparse_slots": {"v_1": 512, "v_2": 512}, "rescale_after": ["v_1", "v_2"], "packs": packs,
++            "raise_drop": {"v_1": 2, "v_2": 2}, "correction_factor": {"v_1": 9, "v_2": 12},
++            "summary": {"final_named_levels": pins, "final_named_degs": {"v_1": 1, "v_2": 1}},
++        })
++    };
++    let pack = json!([{"members": ["v_1", "v_2"], "period": 512, "slots": 1024}]);
++    // the planned single refreshes: where each member lands
++    let single = run(nodes(0), plan(json!([]), json!({})));
++    assert!(single.check.errors.is_empty(), "{:?}", single.check.errors);
++    assert_eq!(single.accounting.bootstraps, 2);
++    let lv = |p: &Program, n: &str| p.vars[p.var(n).unwrap() as usize].meta.level;
++    let planned = lv(&single, "v_1");
++    assert_eq!(single.bts_sites[0].route.raise_drop, 2);
++    // pinned where the singles land: the pack takes a smaller raise drop to pay its mask
++    let pins = json!({"v_1": planned, "v_2": planned});
++    let p = run(nodes(0), plan(pack.clone(), pins.clone()));
++    assert!(p.check.errors.is_empty(), "{:?}", p.check.errors);
++    assert_eq!((p.accounting.bootstraps, p.accounting.packs, p.accounting.packed_placements), (1, 1, 2));
++    assert!(p.accounting.balanced(), "{:?}", p.accounting);
++    let s = &p.bts_sites[0];
++    // one state, twice the period: mask-free (z = a + X^32 b), the CF one above the larger member's
++    assert_eq!((s.route.slots, s.route.raise_drop, s.route.cf), (1024, 1, Some(13)));
++    assert!(lv(&p, "v_1") <= planned && lv(&p, "v_2") <= planned);
++    let kinds = |p: &Program, k: &str| p.ops.iter().flat_map(|o| o.members().iter().map(|m| m.kind.name())).filter(|x| *x == k).count();
++    assert_eq!((kinds(&p, "mult_monomial"), kinds(&p, "rotate"), kinds(&p, "mult_const"), kinds(&p, "mult_pt")), (2, 1, 2, 0));
++    assert!(p.ops.iter().flat_map(|o| o.members()).any(|m| m.kind == Kind::MultMonomial(65536 * 2 - 32)));
++    // members at different levels: realized, then the merge's add adjusts the richer (scalar, rescale), no DropTo
++    let m = run(nodes(3), plan(pack.clone(), json!({})));
++    assert!(m.check.errors.is_empty(), "{:?}", m.check.errors);
++    assert_eq!((m.accounting.bootstraps, m.accounting.packs), (1, 1));
++    assert!(m.accounting.balanced(), "{:?}", m.accounting);
++    assert_eq!((kinds(&m, "rotate_sum"), kinds(&m, "mult_pt"), kinds(&m, "mult_monomial"), kinds(&m, "drop_to")), (0, 0, 2, 0));
++    let merge = m.ops.iter().flat_map(|o| o.members()).find(|o| m.vars[o.outs[0] as usize].name.ends_with("~pkz")).unwrap();
++    assert!(merge.pre.iter().any(|p| matches!(p, pc_shadow::Prelude::ScalarAdjust(..))), "{:?}", merge.pre);
++    // v_1 read before v_2 exists: the read runs after the pack
++    let q = run(nodes(1), plan(pack.clone(), json!({})));
++    assert!(q.check.errors.is_empty(), "{:?}", q.check.errors);
++    assert_eq!((q.accounting.bootstraps, q.accounting.packs), (1, 1));
++    let bts = q.ops.iter().position(|o| o.members().iter().any(|m| m.kind.name() == "bootstrap")).unwrap();
++    let v3 = q.var("v_3").unwrap();
++    assert!(q.ops.iter().position(|o| o.all_outs().contains(&v3)).unwrap() > bts);
++    // v_2 depends on v_1: the pack can never form, the members refresh as planned
++    let d = run(nodes(2), plan(pack.clone(), json!({})));
++    assert!(d.check.errors.is_empty(), "{:?}", d.check.errors);
++    assert_eq!((d.accounting.bootstraps, d.accounting.packs), (2, 0));
++    // pins no raise drop can meet with the mask's extra level: planned refreshes, never more
++    let tight = json!({"v_1": 0, "v_2": 0});
++    let r = run(nodes(0), plan(pack, tight));
++    assert_eq!((r.accounting.bootstraps, r.accounting.packs), (2, 0));
++}
+diff --git a/crates/pc-py/src/fhe.rs b/crates/pc-py/src/fhe.rs
+index 55666d7..3a11a97 100644
+--- a/crates/pc-py/src/fhe.rs
++++ b/crates/pc-py/src/fhe.rs
+@@ -648,7 +648,7 @@ enum Payload2Owned {
+ }
+ 
+ /// Centered CRT over 4 rows + the slot decode (`Encoder::decode_slots` reads only the bottom pair).
+-fn decode4(enc: &pc_core::encode::Encoder, q: &[u64], rows: &[Vec<u64>], slots: usize, payload: Payload, scale: f64, n: usize) -> Vec<Complex> {
++pub(crate) fn decode4(enc: &pc_core::encode::Encoder, q: &[u64], rows: &[Vec<u64>], slots: usize, payload: Payload, scale: f64, n: usize) -> Vec<Complex> {
+     let big: u128 = q.iter().fold(1u128, |a, &x| a * x as u128);
+     let hats: Vec<(u128, u64)> = q
+         .iter()
+diff --git a/crates/pc-py/src/program.rs b/crates/pc-py/src/program.rs
+index 7a345eb..bef1437 100644
+--- a/crates/pc-py/src/program.rs
++++ b/crates/pc-py/src/program.rs
+@@ -209,6 +209,12 @@ impl PyProgram {
+         (r.k_max, r.bootstrap_launches, r.bootstrap_hist.clone(), per)
+     }
+     /// Refresh pairs the batching formed (config `bts.pair`: two real refreshes as one complex refresh).
++    /// Plan packs lowered to one refresh, and the placements they cover.
++    #[getter]
++    fn n_packs(&self) -> (usize, usize) {
++        (self.prog.accounting.packs, self.prog.accounting.packed_placements)
++    }
++
+     #[getter]
+     fn n_pairs(&self) -> usize {
+         self.prog.batch_report.pairs
+@@ -590,7 +596,7 @@ struct KvIo<'k> {
+ fn run_block(dev: &Dev, idx: usize, ins: &[In<'_>], outputs: &[(usize, usize)], kvio: &KvIo<'_>) -> PyResult<pc_program::replay::RunInfo> {
+     use pc_program::kv::KvStore;
+     let mut st = dev.st.borrow_mut();
+-    let State { planned, ex, ops, plans, pts, .. } = &mut *st;
++    let State { planned, ex, ops, plans, pts, secret, .. } = &mut *st;
+     let pl = planned.as_mut().ok_or_else(|| PyRuntimeError::new_err("not a planned session"))?;
+     let crate::session::Planned { bounds, shadows, replayer, slab, regs, work, dense, plain, sparse, classic, spru, stats, pcmm, ccmm, tfhe, fbs, side, coeff, ring, streams, stream_tag, tag_layouts, stream_order, kv, .. } = pl;
+     // the block's weight frame: staged while the block before ran (else now), joined into compute
+@@ -715,7 +721,44 @@ fn run_block(dev: &Dev, idx: usize, ins: &[In<'_>], outputs: &[(usize, usize)],
+                     };
+                     let finish = fx.as_mut().map(|f| f as &mut dyn pc_program::replay::FinishExec<'static, W, crate::session::M>);
+                     let mut rt = Rt { ctx, ex: &mut *ex, sh, ks: &*plans, ops: &mut *ops, work: &mut *work, routes: &routes, source: dev.source, locks: &locks, finish, side: side.as_mut(), coeff: coeff.as_mut() };
+-                    replayer.run(b, &mut rt)?
++                    // PC_DUMP_VARS=a,b (debug, a session holding the secret): after each step producing a listed name
++                    // (or a `name~...` scratch of it) in block PC_DUMP_BLOCK, its decrypted magnitude and periodicity
++                    let dump: Vec<String> = std::env::var("PC_DUMP_VARS").map(|s| s.split(',').map(str::to_string).collect()).unwrap_or_default();
++                    let in_block = std::env::var("PC_DUMP_BLOCK").map_or(true, |l| l == b.label);
++                    match secret.as_mut() {
++                        Some(sec) if !dump.is_empty() && in_block => {
++                            let (enc, payload, n) = (pts.enc.host(), dev.payload(), dev.n());
++                            let mut hook = |i: usize, b: &mut pc_program::bind::Bound<'static, W>, rt: &mut Rt<'_, 'static, W, crate::session::M>| -> pc_program::Result<()> {
++                                let st = &b.steps[i];
++                                let name = &b.names[st.var as usize];
++                                if !dump.iter().any(|d| name == d || name.starts_with(&format!("{d}~"))) {
++                                    return Ok(());
++                                }
++                                let c = &b.slots[st.out as usize];
++                                let top = c.top(rt.ctx.shape)?;
++                                let v = if top + 1 >= 4 {
++                                    let rows = sec.dec4.decrypt_rows(rt.ctx, &rt.ex.compute, c, pc_gpu::decrypt::Which::Dense)?;
++                                    crate::fhe::decode4(enc, &rt.ctx.chain.q[..4], &rows[0], n / 2, payload, c.meta.nf, n)
++                                } else if top + 1 == 3 {
++                                    let rows = sec.dec3.decrypt_rows(rt.ctx, &rt.ex.compute, c, pc_gpu::decrypt::Which::Dense)?;
++                                    crate::fhe::decode4(enc, &rt.ctx.chain.q[..3], &rows[0], n / 2, payload, c.meta.nf, n)
++                                } else {
++                                    let rows = sec.dec2.decrypt_rows(rt.ctx, &rt.ex.compute, c, pc_gpu::decrypt::Which::Dense)?;
++                                    enc.decode_slots(&rows[0], n / 2, payload, c.meta.nf).map_err(pc_gpu::Error::from)?
++                                };
++                                let mx = |f: &dyn Fn(&pc_core::encode::Complex) -> f64| v.iter().map(f).fold(0.0f64, f64::max);
++                                let per = |p: usize| (0..v.len()).map(|j| { let d = v[j] - v[(j + p) % v.len()]; d.re.hypot(d.im) }).fold(0.0f64, f64::max);
++                                eprintln!(
++                                    "[dump] {} step {i} {name} {:?} lv {} deg {}: max|re| {:.4} max|im| {:.4} per512 {:.3e} per1024 {:.3e} v[0..3] {:?}",
++                                    b.label, st.op, c.meta.level, c.meta.deg, mx(&|z| z.re.abs()), mx(&|z| z.im.abs()), per(512), per(1024),
++                                    v[..3].iter().map(|z| format!("{:.4}{:+.4}i", z.re, z.im)).collect::<Vec<_>>()
++                                );
++                                Ok(())
++                            };
++                            replayer.eager_with(b, &mut rt, &mut hook)?
++                        }
++                        _ => replayer.run(b, &mut rt)?,
++                    }
+                 };
+                 for &(j, r) in outputs {
+                     if lent.iter().any(|l| l.1 == j && l.3 == r) {
+diff --git a/crates/pc-py/src/session.rs b/crates/pc-py/src/session.rs
+index 035e16a..0736be4 100644
+--- a/crates/pc-py/src/session.rs
++++ b/crates/pc-py/src/session.rs
+@@ -560,6 +560,23 @@ fn lt_steps(geoms: &[pc_gpu::bts::cts::LtGeom], n: usize) -> BTreeSet<i64> {
+ /// CUDA graphs room for every constant the captured programs push at once (a scalar op or a scalar prelude one row
+ /// table, a refresh or an external finish a few), each counted constant as a two-table push (a quarter of the
+ /// largest), counted twice over.
++/// The monomial pair X^t, X^(2N - t) the programs' plan packs multiply by (`OpsCfg::pack_mono`; 0 = none).
++fn pack_mono(ps: &PlanSpec, n: usize) -> Result<u32, String> {
++    let mut ts = BTreeSet::new();
++    for p in &ps.programs {
++        for m in p.ops.iter().flat_map(|o| o.members()) {
++            if let Kind::MultMonomial(q) = m.kind {
++                ts.insert(q.min(2 * n as u32 - q));
++            }
++        }
++    }
++    match ts.len() {
++        0 => Ok(0),
++        1 => Ok(ts.into_iter().next().unwrap_or(0)),
++        _ => Err(format!("plan packs multiply by monomials of {} powers ({ts:?}); the op layer holds one pair", ts.len())),
++    }
++}
++
+ fn const_slots(ps: &PlanSpec) -> usize {
+     if !ps.use_graphs {
+         return 8192;
+@@ -1301,7 +1318,7 @@ fn setup(cfg: &pc_config::Config, ks: &PyKeySource, origin: &Origin, sizes: Size
+     // planned blocks push every per-call constant through the ring (scalar rows, raise adjusts) and a captured
+     // graph keeps the slots it leased: room for every block's
+     let ocfg = match &plan {
+-        Some(ps) => OpsCfg { const_slots: const_slots(ps), ..OpsCfg::default() },
++        Some(ps) => OpsCfg { const_slots: const_slots(ps), pack_mono: pack_mono(ps, lay.n).map_err(PyValueError::new_err)?, ..OpsCfg::default() },
+         None => OpsCfg::default(),
+     };
+     Ops::<W>::reserve(mp, &ocfg);
+diff --git a/crates/pc-tools/src/bts_all.rs b/crates/pc-tools/src/bts_all.rs
+index 071b240..83bc1f4 100644
+--- a/crates/pc-tools/src/bts_all.rs
++++ b/crates/pc-tools/src/bts_all.rs
+@@ -65,10 +65,13 @@ struct Opts {
+     seeds: usize,
+     /// `--pair-members`: (CF, amplitude) of refresh-pair members (route stcf)
+     pair_members: Vec<(u32, f64)>,
++    /// `--pack-check` (routes 512,1024): two 512-periodic values packed z = a + X^t b (t = N / 2048) on the device,
++    /// refreshed on the 1024 route, unpacked on the host; each step's decrypted error (pc-program plan packs)
++    pack: bool,
+ }
+ 
+ fn parse(a: &[String]) -> Res<Opts> {
+-    let mut o = Opts { ks: vec![1, 2, 4, 8], reps: 10, routes: ["dense", "stcf", "512", "256", "1"].iter().map(|s| s.to_string()).collect(), memdiag: false, packed: false, grid: None, seeds: 1, pair_members: vec![] };
++    let mut o = Opts { ks: vec![1, 2, 4, 8], reps: 10, routes: ["dense", "stcf", "512", "256", "1"].iter().map(|s| s.to_string()).collect(), memdiag: false, packed: false, grid: None, seeds: 1, pair_members: vec![], pack: false };
+     let mut i = 0;
+     while i < a.len() {
+         let v = a.get(i + 1).cloned().unwrap_or_default();
+@@ -78,6 +81,11 @@ fn parse(a: &[String]) -> Res<Opts> {
+                 i += 1;
+                 continue;
+             }
++            "--pack-check" => {
++                o.pack = true;
++                i += 1;
++                continue;
++            }
+             "--all" | "bts" => {
+                 i += 1;
+                 continue;
+@@ -196,7 +204,7 @@ fn case(name: &str, n: usize, nq: usize, lean: bool, shape: pc_shadow::ChainShap
+         "stcf" => RouteCase { route: Route { cf: Some(13), real: true, stc_first: true, ..Route::dense() }, level: dense_lv, slots: n2, period: n / 2 },
+         // SparseB, raise drop 1 (PC_BENCH_DROP_SPARSE: another total drop), CF 6, input at top 5 (the g0 bootstrap
+         // inputs' top)
+-        "512" | "256" => {
++        "1024" | "512" | "256" => {
+             let s: u32 = name.parse()?;
+             let drop = env_u32("PC_BENCH_DROP_SPARSE", 1)?;
+             RouteCase { route: Route { slots: s, raise_drop: drop, sparse_b: true, cf: Some(6), ..Route::dense() }, level: sparse_lv, slots: s, period: s as usize }
+@@ -322,7 +330,7 @@ fn bench_k(o: &Opts, kb: usize, out_rows: &mut Vec<Row>, mem_rows: &mut Vec<(Str
+     geoms.extend(plan.input.iter().map(|h| h.geom));
+     geoms.extend(plan.sources.iter().flatten().map(|s| s.geom));
+     let mut steps = rot_steps(&geoms, n);
+-    let sbs: Vec<u32> = [512u32, 256].into_iter().filter(|s| want(&s.to_string())).collect();
++    let sbs: Vec<u32> = [1024u32, 512, 256].into_iter().filter(|s| want(&s.to_string())).collect();
+     // PC_BENCH_DROP_SPARSE / PC_BENCH_DROP_SPRU: the routes' raise drops (default 1 / 0); PC_BENCH_SPARSE_B_K:
+     // SparseB's EvalMod K (default 24; 16 = the dense route's series, the served Decode-8's)
+     let sparse_drop = env_u32("PC_BENCH_DROP_SPARSE", 1)?;
+@@ -348,6 +356,9 @@ fn bench_k(o: &Opts, kb: usize, out_rows: &mut Vec<Row>, mem_rows: &mut Vec<(Str
+     if want("1") {
+         steps.extend(scfg.rot_steps(n));
+     }
++    if o.pack {
++        steps.insert(512);
++    }
+     steps.remove(&0);
+     let spec = KeySetSpec { relin: true, conj: true, rots: steps.iter().map(|&s| RotSpec { step: s, q_top: None }).collect(), encaps: true, lean: None };
+     let mut extra = ExtraKeySpec::default();
+@@ -381,10 +392,13 @@ fn bench_k(o: &Opts, kb: usize, out_rows: &mut Vec<Row>, mem_rows: &mut Vec<(Str
+     mp.reserve("decrypt", Decryptor::<W>::bytes(&lay, chain.level_unit, 1));
+     mp.reserve("ks.plans", KsPlans::bytes::<W>(&chain, mp.cfg.k_max)?);
+     mp.reserve("ks.regen_a", KsWork::<W>::regen_bytes(&lay, chain.dnum()));
+-    let ocfg = OpsCfg::default();
++    let ocfg = OpsCfg { pack_mono: if o.pack { (n / 2048) as u32 } else { 0 }, ..OpsCfg::default() };
+     Ops::<W>::reserve(&mut mp, &ocfg);
+     // the session's fused relinearization-rescale tables (pc-py session.rs), which SPRU's product uses
+     mp.reserve("relin.rr", pc_gpu::relin::RelinRescaler::<W>::bytes(&chain, &lay, mp.cfg.k_max)?);
++    if o.pack {
++        mp.reserve("ks.groups", pc_gpu::ks::KeyGroup::bytes(1, true));
++    }
+     // predictions: route tables and each route's own work shape
+     let (sf_req, sf_shape) = plan.mem::<W>()?;
+     let mut pred: Vec<(String, &'static str, usize)> = Vec::new();
+@@ -442,6 +456,7 @@ fn bench_k(o: &Opts, kb: usize, out_rows: &mut Vec<Row>, mem_rows: &mut Vec<(Str
+         kg.generate(&ctx, &mut ex, &sec, k, &mut prng_x)?;
+     }
+     ex.sync_compute()?;
++    let rot_p = if o.pack { Some(pc_gpu::ks::KeyGroup::new(&arena, &ex.compute, n, &[keys.rot(512)?], ex.ks.stage_ptrs())?) } else { None };
+     println!("[bts-all] keygen {} keys in {:.1} s (+{nextra} extra)", tk.keys, tk.total);
+     let mut encr = Encryptor::<W>::new(&arena, &ex.compute, lay, false, &mut prng)?;
+     let mut dec = Decryptor::<W>::new(&arena, &ex.compute, lay, chain.level_unit, 1)?;
+@@ -524,7 +539,7 @@ fn bench_k(o: &Opts, kb: usize, out_rows: &mut Vec<Row>, mem_rows: &mut Vec<(Str
+         let c = case(name, n, nq, chain.lone_top().is_some(), ctx.shape)?;
+         let (route, work, locks): (&dyn BtsRoute<'_, W, M>, &mut BtsWork<'_, W>, Vec<&dyn CaptureLock>) = match name.as_str() {
+             "dense" | "stcf" => (&sfr, &mut sf_work, sfr.last.iter().map(|l| l as &dyn CaptureLock).collect()),
+-            "512" | "256" => {
++            "1024" | "512" | "256" => {
+                 let i = sbs.iter().position(|&s| s.to_string() == *name).ok_or("route not built")?;
+                 (&sb_routes[i], &mut sb_works[i], vec![])
+             }
+@@ -533,6 +548,123 @@ fn bench_k(o: &Opts, kb: usize, out_rows: &mut Vec<Row>, mem_rows: &mut Vec<(Str
+         };
+         let top = ctx.top_of(c.level)?;
+         let sf_ = ctx.scale.sf(top as i32)?;
++        if o.pack && (name == "512" || name == "1024") {
++            if kb < 2 {
++                return Err("--pack-check takes --k 2".into());
++            }
++            let cf = env_u32("PC_PACK_CF", 10)?;
++            let (p, n2, t) = (512usize, n / 2, (n / 2048) as u32);
++            let cmul = |a: Complex, b: Complex| a * b;
++            let cdiv = |a: Complex, b: Complex| {
++                let d = b.re * b.re + b.im * b.im;
++                Complex::new((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d)
++            };
++            let cmax = |v: &[Complex]| v.iter().map(|z| z.abs()).fold(0.0, f64::max);
++            let bits = |got: &[Complex], want: &[Complex]| -> f64 {
++                let e = got.iter().zip(want).map(|(x, y)| (*x - *y).abs()).fold(0.0, f64::max);
++                -(e / cmax(want).max(1e-300)).log2()
++            };
++            let mut out = |x: &Ct<'_, W>, ex: &mut Executor<'_, W>, ops: &mut Ops<'_, W>, probe: &mut Ct<'_, W>| -> Res<Vec<Complex>> {
++                probe.buf.buf.copy_from(&ex.compute, &x.buf.buf, ctw)?;
++                probe.meta = CtMeta { slots: 0, ..x.meta };
++                ops.realize(&ctx, ex, &sh, std::slice::from_mut(probe))?;
++                Ok(dec.decrypt_slots(&ctx, &ex.compute, &enc, probe, Payload::Complex, Which::Dense)?.remove(0))
++            };
++            for (cplx, deg2) in [(false, false), (true, false), (false, true), (true, true)] {
++                let label = format!("{}{}", if cplx { "complex" } else { "real" }, if deg2 { " deg2" } else { "" });
++                let label = label.as_str();
++                // deg2: each input times 0.75 (a pending rescale, as the planned refresh inputs sit at (46, 2))
++                let amp = if deg2 { 0.75 } else { 1.0 };
++                let mk = |seed: u64| -> Vec<Complex> {
++                    let (re, im) = (rand_vals(seed, n2, p), rand_vals(seed + 7, n2, p));
++                    re.iter().zip(&im).map(|(r, i)| Complex::new(r.re, if cplx { i.re } else { 0.0 })).collect()
++                };
++                // PC_PACK_AMP_B: b's magnitude (a planned pack's members can differ by 2^4: CFs 10 and 14)
++                let amp_b: f64 = std::env::var("PC_PACK_AMP_B").ok().and_then(|v| v.parse().ok()).unwrap_or(1.0);
++                let (va0, vb0) = (mk(101), mk(202).into_iter().map(|z| Complex::new(amp_b * z.re, amp_b * z.im)).collect::<Vec<_>>());
++                for (i, v) in [&va0, &vb0].into_iter().enumerate() {
++                    let mut meta = CtMeta::new(c.level, 1).with_nf(sf_);
++                    meta.slots = p as u32;
++                    let msg = enc.encode_slots(v, n2, top, Payload::Complex, sf_)?;
++                    encr.encrypt_sk(&ctx, &ex.compute, &sec, &[msg], meta, &mut src[i], &mut prng)?;
++                    if deg2 {
++                        ops.mult_scalar_inplace(&ctx, &mut ex, &sh, std::slice::from_mut(&mut src[i]), &[Complex::new(amp, 0.0)])?;
++                    }
++                }
++                let scale = |v: &[Complex]| -> Vec<Complex> { v.iter().map(|z| Complex::new(amp * z.re, amp * z.im)).collect() };
++                let (va, vb) = (scale(&va0), scale(&vb0));
++                if deg2 {
++                    println!("[pack] {label}: inputs at level {} deg {}", src[0].meta.level, src[0].meta.deg);
++                }
++                if name == "512" {
++                    if deg2 {
++                        continue;
++                    }
++                    for (i, v) in [&va, &vb].into_iter().enumerate() {
++                        sep[i].buf.buf.copy_from(&ex.compute, &src[i].buf.buf, ctw)?;
++                        sep[i].meta = src[i].meta;
++                        let mut cx = BtsCx { ctx: &ctx, ex: &mut ex, sh: &sh, ks: &kplans, ops: &mut ops, work: &mut *work };
++                        route.run(&mut cx, std::slice::from_mut(&mut sep[i]), &Route { cf: Some(cf), ..c.route })?;
++                        let got = out(&sep[i], &mut ex, &mut ops, &mut probe)?;
++                        println!("[pack] {label}: single 512 refresh of {} (cf {cf}): {:.2} bits, out level {}", ["a", "b"][i], bits(&got, v), sep[i].meta.level);
++                    }
++                    continue;
++                }
++                // X^t b on the device: the slot roots it multiplies by
++                ops.mult_monomial(&ctx, &mut ex, &sh, &mut sep[1], Some(&src[1]), t)?;
++                let w = out(&sep[1], &mut ex, &mut ops, &mut probe)?;
++                let zeta: Vec<Complex> = w.iter().zip(&vb).map(|(w, b)| cdiv(*w, *b)).collect();
++                let unit = zeta.iter().map(|z| (z.abs() - 1.0).abs()).fold(0.0, f64::max);
++                let anti = (0..n2).map(|j| (zeta[j] + zeta[(j + p) % n2]).abs()).fold(0.0, f64::max);
++                let per = (0..n2).map(|j| (zeta[j] - zeta[(j + 2 * p) % n2]).abs()).fold(0.0, f64::max);
++                println!("[pack] {label}: X^{t} roots: max ||z|-1| {unit:.2e}, max |z_j + z_(j+{p})| {anti:.2e}, max |z_j - z_(j+{})| {per:.2e}", 2 * p);
++                // z = a + X^t b
++                {
++                    let (s0, s1) = sep.split_at_mut(1);
++                    ops.add(&ctx, &mut ex, &sh, &mut s0[..1], &[&src[0]], &[&s1[0]])?;
++                }
++                sep[0].meta.slots = 2 * p as u32;
++                let z0 = out(&sep[0], &mut ex, &mut ops, &mut probe)?;
++                let want_z: Vec<Complex> = (0..n2).map(|j| va[j] + cmul(zeta[j], vb[j])).collect();
++                println!("[pack] {label}: z = a + X^{t} b before the refresh: {:.2} bits vs a + root * b; max |z| {:.3}", bits(&z0, &want_z), cmax(&z0));
++                {
++                    let mut cx = BtsCx { ctx: &ctx, ex: &mut ex, sh: &sh, ks: &kplans, ops: &mut ops, work: &mut *work };
++                    route.run(&mut cx, std::slice::from_mut(&mut sep[0]), &Route { cf: Some(cf + 1), ..c.route })?;
++                }
++                let z1 = out(&sep[0], &mut ex, &mut ops, &mut probe)?;
++                println!("[pack] {label}: 1024 refresh (cf {}): {:.2} bits vs z before; out level {} deg {}", cf + 1, bits(&z1, &z0), sep[0].meta.level, sep[0].meta.deg);
++                let ah: Vec<Complex> = (0..n2).map(|j| Complex::new((z1[j].re + z1[(j + p) % n2].re) / 2.0, (z1[j].im + z1[(j + p) % n2].im) / 2.0)).collect();
++                let bh: Vec<Complex> = (0..n2).map(|j| cdiv(z1[j] - z1[(j + p) % n2], Complex::new(2.0 * zeta[j].re, 2.0 * zeta[j].im))).collect();
++                println!("[pack] {label}: host unpack after the refresh: a {:.2} bits, b {:.2} bits", bits(&ah, &va), bits(&bh, &vb));
++                {
++                    let (s0, s1) = sep.split_at_mut(1);
++                    ops.mult_monomial(&ctx, &mut ex, &sh, &mut s1[0], Some(&s0[0]), 2 * n as u32 - t)?;
++                }
++                let zi = out(&sep[1], &mut ex, &mut ops, &mut probe)?;
++                let want_zi: Vec<Complex> = (0..n2).map(|j| cdiv(z1[j], zeta[j])).collect();
++                println!("[pack] {label}: X^(2N-{t}) z on the device: {:.2} bits vs z / root", bits(&zi, &want_zi));
++                // the lowering's unpack on the device: realize, r = rot(z, 512), (z + r) / 2, X^-t (z - r) / 2, realize
++                ops.realize(&ctx, &mut ex, &sh, std::slice::from_mut(&mut sep[0]))?;
++                {
++                    let (s0, s1) = sep.split_at_mut(1);
++                    let kc = pc_gpu::rotate::KsCfg { plans: &kplans, source: if o.packed { KskSource::Regen } else { KskSource::Cached } };
++                    pc_gpu::rotate::rotate(&ctx, &mut ex, kc, &sh, rot_p.as_ref().ok_or("no 512 key")?, &s0[0], p as i64, &mut s1[0])?;
++                }
++                let r = out(&sep[1], &mut ex, &mut ops, &mut probe)?;
++                let want_r: Vec<Complex> = (0..n2).map(|j| z1[(j + p) % n2]).collect();
++                println!("[pack] {label}: rot(z, {p}) on the device: {:.2} bits vs z shifted", bits(&r, &want_r));
++                ops.add(&ctx, &mut ex, &sh, &mut src[0..1], &[&sep[0]], &[&sep[1]])?;
++                ops.sub(&ctx, &mut ex, &sh, &mut src[1..2], &[&sep[0]], &[&sep[1]])?;
++                ops.mult_monomial(&ctx, &mut ex, &sh, &mut src[1], None, 2 * n as u32 - t)?;
++                for i in 0..2 {
++                    ops.mult_scalar_inplace(&ctx, &mut ex, &sh, std::slice::from_mut(&mut src[i]), &[Complex::new(0.5, 0.0)])?;
++                    ops.realize(&ctx, &mut ex, &sh, std::slice::from_mut(&mut src[i]))?;
++                }
++                let (ga, gb) = (out(&src[0], &mut ex, &mut ops, &mut probe)?, out(&src[1], &mut ex, &mut ops, &mut probe)?);
++                println!("[pack] {label}: device unpack: a {:.2} bits, b {:.2} bits; out level {} deg {}", bits(&ga, &va), bits(&gb, &vb), src[0].meta.level, src[0].meta.deg);
++            }
++            continue;
++        }
+         if let Some((cfs, amps)) = &o.grid {
+             // precision grid: one refresh per amplitude, CF and seed; bits = -log2 of the worst real-part error
+             // relative to the input's max; rms: of the real-part error; min and mean over the seeds
+diff --git a/python/perseus/impl/prefill.py b/python/perseus/impl/prefill.py
+index 37ba7ff..a531a2f 100644
+--- a/python/perseus/impl/prefill.py
++++ b/python/perseus/impl/prefill.py
+@@ -109,6 +109,18 @@ class Chunks:
+ 
+ # ── complex payload: two real chunks per ciphertext ─────────────────────────────────────
+ 
++def pack_mask(name: str, slots: int):
++    """The window mask a compiled plan pack names (pc-program `plan::Pack`): `pack.r<slots>.s<period>.w<i>` is 1 on
++    window i (slots [i*period, (i+1)*period)) of every `slots`-slot period."""
++    head, r, s, w = name.split(".")
++    if head != "pack":
++        raise KeyError(name)
++    r, s, w = int(r[1:]), int(s[1:]), int(w[1:])
++    m = np.zeros(slots)
++    m.reshape(-1, r)[:, w * s:(w + 1) * s] = 1.0
++    return m
++
++
+ def split(ops, X):
+     """(2 Re X, 2 Im X): one conjugate, no level."""
+     cj = ops.conjugate(X)
+@@ -2308,6 +2320,10 @@ class PlannedPrefill:
+             live[lab] = list(r.out_names)
+         self.progs = _pc.Program.compile(self.work_dir, self.plan_dir, config=self.cfg, blocks=self.labels,
+                                          live_out=live, input_metas=metas, schedule=self.schedule)
++        packs = [self.progs[lab].n_packs for lab in self.labels]
++        if any(k for k, _m in packs):
++            self.log(f"[planned] plan packs: {sum(k for k, _m in packs)} refreshes cover "
++                     f"{sum(m for _k, m in packs)} placements (per block {[k for k, _m in packs]})")
+         # registers: every block's outputs (the stage order), kept to the end (the per-block check reads them)
+         self.reg, n = {}, 0
+         for b in range(self.n_stages):
+@@ -2342,7 +2358,7 @@ class PlannedPrefill:
+         for b, p in enumerate(progs):
+             r, lab = self.recs[b], self.labels[b]
+             for nm, lv, _d, form in p.pt_refs:
+-                v = np.ascontiguousarray(r.pts[nm])
++                v = np.ascontiguousarray(r.pts[nm] if nm in r.pts else pack_mask(nm, len(next(iter(r.pts.values())))))
+                 key = "v/" + hashlib.blake2b(v.tobytes(), digest_size=12).hexdigest()
+                 # bind's store name: the block's own `pt_N` namespaced, a shared name as is
+                 store = f"{lab}/{nm}" if (form == "at_use" or nm.startswith("pt_")) else nm
+diff --git a/python/perseus/plan/packs.py b/python/perseus/plan/packs.py
+new file mode 100644
+index 0000000..5ab0b14
+--- /dev/null
++++ b/python/perseus/plan/packs.py
+@@ -0,0 +1,177 @@
++"""Post-placement refresh packs: `python -m perseus.plan.packs <plan_dir> <graph_dir> [--slots 1024]`.
++
++Groups a finished plan's own sparse refreshes (placement targets on an s-slot route, s < slots) into `packs` the
++compiler lowers to one refresh on the `slots` route (pc-program `plan::Pack`). A group qualifies when every member is
++produced before any member is read (graph order), so the refresh can wait for the last member; the compiler takes a
++group only when the packed refresh meets every member's planned landing and otherwise refreshes the members as planned,
++so the plan's refresh count never grows.
++"""
++import argparse
++import json
++import os
++from collections import defaultdict
++
++
++def _reach(nodes, targets):
++    """target -> the targets that depend on it."""
++    kids = defaultdict(list)
++    for n in nodes:
++        for x in n.get("inputs") or []:
++            kids[x].append(n["output"])
++    tset, out = set(targets), {}
++    for t in targets:
++        seen, st = set(), [t]
++        while st:
++            for c in kids.get(st.pop(), ()):
++                if c not in seen:
++                    seen.add(c)
++                    st.append(c)
++        out[t] = seen & tset
++    return out
++
++
++def _acyclic(targets, reach, groups):
++    """Whether the targets' dependence stays a DAG with every group contracted to one refresh."""
++    unit = {t: t for t in targets}
++    for g in groups:
++        for m in g:
++            unit[m] = g[0]
++    succ = defaultdict(set)
++    for t in targets:
++        for d in reach[t]:
++            if unit[d] != unit[t]:
++                succ[unit[t]].add(unit[d])
++    state = {}
++
++    def cyc(u):
++        state[u] = 1
++        for v in succ[u]:
++            if state.get(v) == 1 or (v not in state and cyc(v)):
++                return True
++        state[u] = 2
++        return False
++
++    return not any(u not in state and cyc(u) for u in set(unit.values()))
++
++
++def _pairs(ts, reach, cand, cf, spread):
++    """The most pairs of independent targets whose CFs differ by at most `spread` (a member refreshes at the pack's
++    CF, one above the larger: each step below it costs the smaller member a bit), the least total CF gap among those,
++    keeping the contracted dependence acyclic. Exact: a search bounded by the acyclicity-free maximum per subset."""
++    from functools import lru_cache
++    n = len(ts)
++    c = [cf.get(t) for t in ts]
++    ok = [[j > i and ts[j] not in reach[ts[i]] and ts[i] not in reach[ts[j]]
++           and (spread is None or c[i] is None or c[j] is None or abs(c[i] - c[j]) <= spread) for j in range(n)] for i in range(n)]
++    gap = lambda i, j: abs((c[i] or 0) - (c[j] or 0))
++
++    @lru_cache(None)
++    def bound(mask):
++        i = next((k for k in range(n) if not mask >> k & 1), None)
++        if i is None:
++            return 0
++        r = bound(mask | 1 << i)
++        for j in range(i + 1, n):
++            if not mask >> j & 1 and ok[i][j]:
++                r = max(r, 1 + bound(mask | 1 << i | 1 << j))
++        return r
++
++    best = [(0, 0), []]
++
++    def go(mask, made, score):
++        # gaps only add up: a branch that cannot beat the best count, or only tie it at no smaller gap, stops
++        top = len(made) + bound(mask)
++        if top < best[0][0] or (top == best[0][0] and best[1] and score[1] <= best[0][1]):
++            return
++        i = next((k for k in range(n) if not mask >> k & 1), None)
++        if i is None:
++            if score > best[0]:
++                best[0], best[1] = score, list(made)
++            return
++        for j in sorted((j for j in range(i + 1, n) if not mask >> j & 1 and ok[i][j]), key=lambda j: gap(i, j)):
++            g = [ts[i], ts[j]]
++            if _acyclic(cand, reach, made + [g]):
++                go(mask | 1 << i | 1 << j, made + [g], (score[0] + 1, score[1] - gap(i, j)))
++        go(mask | 1 << i, made, score)
++
++    go(0, [], (0, 0))
++    return best[1]
++
++
++def groups(nodes, targets, sparse_slots, slots, real=(), cf=None, spread=None):
++    """Groups of up to slots // s mutually independent targets of one planned route s, keeping the contracted
++    dependence acyclic (the lowering runs a member's readers after its pack): pairs by `_pairs` when `cf` is given
++    and two fit, else greedy in production order."""
++    pos = {}
++    for i, n in enumerate(nodes):
++        pos.setdefault(n["output"], i)
++    by_route = defaultdict(list)
++    for t in targets:
++        s = sparse_slots.get(t)
++        if s and s < slots and slots % s == 0 and t in pos and t not in real:
++            by_route[s].append(t)
++    cand = [t for ts in by_route.values() for t in ts]
++    reach = _reach(nodes, cand)
++    out, made = [], []
++    for s, ts in sorted(by_route.items()):
++        ts.sort(key=pos.get)
++        k, used = slots // s, set()
++        if cf is not None and k == 2:
++            for grp in _pairs(ts, reach, cand, cf, spread):
++                made.append(grp)
++                out.append({"members": grp, "period": s, "slots": slots})
++            continue
++        for i, a in enumerate(ts):
++            if a in used:
++                continue
++            grp = [a]
++            for b in ts[i + 1:]:
++                if len(grp) == k:
++                    break
++                if b in used or any(b in reach[m] or m in reach[b] for m in grp):
++                    continue
++                if _acyclic(cand, reach, made + [grp + [b]]):
++                    grp.append(b)
++            if len(grp) > 1:
++                used.update(grp)
++                made.append(grp)
++                out.append({"members": grp, "period": s, "slots": slots})
++    return out
++
++
++def main(argv=None):
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("plan_dir")
++    ap.add_argument("graph_dir")
++    ap.add_argument("--slots", type=int, default=1024)
++    ap.add_argument("--cf-spread", type=int, default=3, help="the largest CF gap within a pair (pc-program "
++                                                              "PC_PACK_CF_SPREAD); -1 = the greedy production-order groups")
++    a = ap.parse_args(argv)
++    total = members = 0
++    for f in sorted(os.listdir(a.plan_dir)):
++        if not (f.startswith("block_") and f.endswith("_placement.json")):
++            continue
++        block = f[len("block_"):-len("_placement.json")]
++        graph = os.path.join(a.graph_dir, f"block_{block}", "graph.json")
++        if not os.path.isfile(graph):
++            continue
++        path = os.path.join(a.plan_dir, f)
++        with open(path) as fh:
++            plan = json.load(fh)
++        with open(graph) as fh:
++            nodes = json.load(fh)["nodes"]
++        targets = [p["target_var"] for p in plan.get("placements", []) if p.get("type") == "bootstrap_after_node"]
++        cf = None if a.cf_spread < 0 else plan.get("correction_factor") or {}
++        plan["packs"] = groups(nodes, targets, plan.get("sparse_slots") or {}, a.slots, set(plan.get("real_route") or []),
++                               cf=cf, spread=None if a.cf_spread < 0 else a.cf_spread)
++        with open(path, "w") as fh:
++            json.dump(plan, fh, indent=1)
++        n = sum(len(g["members"]) for g in plan["packs"])
++        print(f"[packs] block_{block}: {len(plan['packs'])} packs over {n} of {len(targets)} placements")
++        total += len(plan["packs"])
++        members += n
++    print(f"[packs] {total} packs over {members} placements: at most {members - total} fewer refreshes")
++
++
++if __name__ == "__main__":
++    main()

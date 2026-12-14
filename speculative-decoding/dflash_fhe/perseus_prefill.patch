@@ -1,0 +1,151 @@
+diff --git a/python/perseus/impl/prefill.py b/python/perseus/impl/prefill.py
+index 37ba7ff6..a99e44f0 100644
+--- a/python/perseus/impl/prefill.py
++++ b/python/perseus/impl/prefill.py
+@@ -447,13 +459,24 @@ def _offsets(ch: Chunks, c: int):
+     return out
+ 
+ 
+-def _kcs(ch: Chunks, pos):
+-    """Keys each query lane attends: its position + 1 (causal), or every unpadded key (bidirectional)."""
+-    return [ch.n_keys] * len(pos) if ch.bidir else [p + 1 for p in pos]
++def _n_prefix(prefix) -> int:
++    """Public prefix keys of a `prefix` flag: ("pub", P), or one (a BOS key) when truthy."""
++    if isinstance(prefix, tuple) and prefix and prefix[0] == "pub":
++        return int(prefix[1])
++    return 1 if prefix else 0
++
++
++def _kcs(ch: Chunks, pos, prefix=False):
++    """Keys each query lane attends: its position + 1 (causal: base counts the prefix), or every unpadded key
++    (bidirectional) plus the public prefix keys."""
++    return [ch.n_keys + _n_prefix(prefix)] * len(pos) if ch.bidir else [p + 1 for p in pos]
+ 
+ 
+ def prefix_offset(ch: Chunks, c: int) -> int:
+-    """Score offset of the public prefix key for chunk c: first unused own-chunk offset if partial, else (c + 1) t."""
++    """Score offset of the public prefix key for chunk c: first unused own-chunk offset if partial, else (c + 1) t.
++    Bidirectional: past every key offset (n_chunks t)."""
++    if ch.bidir:
++        return ch.n_chunks * ch.t
+     nq = len(ch.lanes(c))
+     return nq if nq < ch.t else c * ch.t + ch.t
+ 
+@@ -528,7 +551,12 @@ def _score_valid(d, ch: Chunks, c: int, m: int, prefix: bool = False):
+     u = m * d.d_head + (_bsgs_block_offset(blk, d.d_head) if _bsgs_on(ch) else blk)
+     if ch.bidir:
+         key = (u // ch.t) * ch.t + (lane - u % ch.t) % ch.t
+-        return (h < d.H_real) & (lane < nq) & (u < ch.n_chunks * ch.t) & (key < ch.n_keys)
++        reg = (u < ch.n_chunks * ch.t) & (key < ch.n_keys)
++        if prefix and not isinstance(prefix, tuple):
++            reg = reg | (u == prefix_offset(ch, c))
++        elif prefix:
++            raise NotImplementedError("a bidirectional prompt with a PublicPrefix")
++        return (h < d.H_real) & (lane < nq) & reg
+     same = u < ch.t
+     reg = (u < c * ch.t + ch.t) & np.where(same, lane >= u, True)
+     if isinstance(prefix, tuple) and prefix and prefix[0] == "pub":     # PublicPrefix: P offsets, every lane
+@@ -634,13 +662,13 @@ def _valid_of(d, ch: Chunks, c, m: int, prefix: bool = False):
+     return _kp_valid(d, ch, m, c0, prefix) if c0 is not None else _score_valid(d, ch, c, m, prefix)
+ 
+ 
+-def _kcs_of(ch: Chunks, c):
++def _kcs_of(ch: Chunks, c, prefix=False):
+     """Keys per query lane of chunk c; a packed pair: chunk c0's lanes, then chunk c0 + 1's (t each)."""
+     c0 = _pair_of(c)
+     if c0 is not None:
+-        k0 = _kcs(ch, ch.lanes(c0))
+-        return k0 + [1] * (ch.t - len(k0)) + _kcs(ch, ch.lanes(c0 + 1))
+-    return _kcs(ch, ch.lanes(c))
++        k0 = _kcs(ch, ch.lanes(c0), prefix)
++        return k0 + [1] * (ch.t - len(k0)) + _kcs(ch, ch.lanes(c0 + 1), prefix)
++    return _kcs(ch, ch.lanes(c), prefix)
+ 
+ 
+ def _periodic_valid(d, ch: Chunks, c: int):
+@@ -832,7 +860,7 @@ def _recip_plain_many(specs):
+ 
+ def _sm_active(d, cfg, ch: Chunks, c: int, prefix: bool, m: int, valid, f: float = 1.0, periodic=None):
+     """(key, build) of score ciphertext m's active mask: 0.5 / kc per lane on the valid slots, times f."""
+-    lane_scale = [f * 0.5 / kc for kc in _kcs_of(ch, c)]
++    lane_scale = [f * 0.5 / kc for kc in _kcs_of(ch, c, prefix)]
+     key = ("pf.sm.active", c, m) + ch.key_tag + (prefix,) + ((f,) if f != 1.0 else ()) + \
+         (("per",) if m == periodic else ()) + _layout_tag(ch)
+     return key, (lambda: np.where(valid, _lane_vec(d, lane_scale, upper=_upper_of(d, ch, c)), 0.0))
+@@ -912,7 +940,7 @@ def prefill_softmax(rt, S, cfg, ch: Chunks, c: int, prefix: bool = False, Z=None
+     ops, d = rt.ops, rt.dims
+     c0 = _pair_of(c)
+     pos = ch.lanes(c if c0 is None else c0)
+-    kcs = _kcs_of(ch, c)
++    kcs = _kcs_of(ch, c, prefix)
+     kp = _kp_pair(c) is not None
+     if kp and (len(S) != 1 or periodic is not None):
+         raise ValueError("PF_SM_KPACK: one score ciphertext per chunk, no periodic prefix one")
+@@ -973,7 +1001,7 @@ def _sm_prepare(job):
+     prefix, periodic = job.prefix, job.periodic
+     ops, d = rt.ops, rt.dims
+     sink_only(cfg, "prefill_softmax")
+-    kcs = _kcs_of(ch, c)
++    kcs = _kcs_of(ch, c, prefix)
+     kp = _kp_pair(c) is not None
+     if kp and (len(S) != 1 or periodic is not None):
+         raise ValueError("PF_SM_KPACK: one score ciphertext per chunk, no periodic prefix one")
+@@ -1051,30 +1079,35 @@ def centre_keys(rt, K, ch: Chunks):
+ 
+ 
+ def prefill_attention(rt, Qd, Kd, Vd, cfg, ch: Chunks, kv=None, rope=None, prefix=None, shared=False, score_map=None,
+-                      sm_defer=None):
++                      sm_defer=None, q0: int = 0):
+     """Causal attention on dense complex Q/K/V (scale 1/2); returns dense outputs (scale 1) as the decode's P.V.
+     `kv` receives the per-chunk real K/V; `prefix`: (k, v) slot vectors of one public key / value before the prompt.
+     `shared`: Qd is a list of query sets on the same K / V (GQA), one output list each.    `score_map(rt, s)`: the scores' map before the softmax (Gemma-2's logit soft-cap), on every score ciphertext.
++    `q0` (bidirectional, even): queries only on chunks q0.. (Qd: the ciphertexts from q0 / 2); the outputs are theirs.
+     """
+     ops, d = rt.ops, rt.dims
+     nc = ch.n_chunks
++    if q0 and (q0 % 2 or not ch.bidir or shared or sm_defer is not None or _SM_JOINT):
++        raise ValueError("prefill_attention: q0 needs an even chunk of a bidirectional prompt, one query set, "
++                         "the per-chunk softmax")
+ 
+-    def halves(src):
++    def halves(src, c0=0):
+         dst = [None] * nc
+-        for c, X in enumerate(src):
++        for c, X in enumerate(src, c0):
+             ops.bootstrap_hint(X, ops.headroom(2), True)
+             A, B = split(ops, X)
+             dst[2 * c] = A
+             if ch.has(2 * c + 1):
+                 dst[2 * c + 1] = B
+         return dst
+-    Qs = [halves(q) for q in (Qd if shared else [Qd])]
++    Qs = [halves(q, q0 // 2) for q in (Qd if shared else [Qd])]
+     qset = {id(Q): j for j, Q in enumerate(Qs)}      # a query set's key in the rotation caches
+     K, V = halves(Kd), halves(Vd)
+     if rope is not None:
+         for k in range(nc):
+             for Q in Qs:
+-                Q[k] = rope_lanes(rt, Q[k], rope, ch.lanes(k), "pf.rope.q")
++                if Q[k] is not None:
++                    Q[k] = rope_lanes(rt, Q[k], rope, ch.lanes(k), "pf.rope.q")
+             K[k] = rope_lanes(rt, K[k], rope, ch.lanes(k), "pf.rope.k")
+     if kv is not None:
+         kv["K"], kv["V"] = K, V
+@@ -1638,7 +1671,7 @@ def prefill_attention(rt, Qd, Kd, Vd, cfg, ch: Chunks, kv=None, rope=None, prefi
+                 for i, o in enumerate(pv_stage(c, sts[j], PL[j])):
+                     outs[i][c] = o
+         else:
+-            for c in range(nc):
++            for c in range(q0, nc):
+                 sts = qkt_stage(c, QL)
+                 PL = []
+                 for st in sts:
+@@ -1646,7 +1679,7 @@ def prefill_attention(rt, Qd, Kd, Vd, cfg, ch: Chunks, kv=None, rope=None, prefi
+                         PL.append(prefill_softmax(rt, st["S"], cfg, ch, c, st["pre"], periodic=st["per"]))
+                 for i, o in enumerate(pv_stage(c, sts, PL)):
+                     outs[i][c] = o
+-        return [[join(ops, o[2 * c], o[2 * c + 1] if ch.has(2 * c + 1) else None) for c in range(ch.n_ct)]
++        return [[join(ops, o[2 * c], o[2 * c + 1] if ch.has(2 * c + 1) else None) for c in range(q0 // 2, ch.n_ct)]
+                 for o in outs]
+ 
+     def _defer_softmax(batch, QL):
