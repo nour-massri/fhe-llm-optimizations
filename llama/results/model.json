@@ -1,0 +1,331 @@
+{
+  "hardware": "NVIDIA L40S",
+  "context": 128,
+  "blocks_per_stage": 4,
+  "time": {
+    "blocks": 32,
+    "observed_stage_count": 8,
+    "event_seconds": 1002.3190555610024,
+    "active_union_seconds": 947.9689692958984,
+    "bootstrap_gpu_seconds": 307.12538855,
+    "bootstrap_calls": 5888,
+    "device_events": 7807432,
+    "scope": "All eight measured stages. Event sums are not wall time; no timing extrapolation."
+  },
+  "memory": {
+    "job": "32346487",
+    "observed_blocks": 32,
+    "observed_stage_count": 8,
+    "peak_compute_checkpoint": {
+      "first_block": 0,
+      "last_block": 3,
+      "cuda_allocatable_bytes": 47667740672,
+      "compute_cuda_used_bytes": 47664267264,
+      "ordinary_requested_bytes": 34405085620,
+      "managed_weight_gpu_backing_bytes": 10519314432,
+      "cuda_execution_overhead_bytes": 2739867212,
+      "cuda_overhead_released_with_program_bytes": 869011020,
+      "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+      "managed_weight_capacity_bytes": 118145155072,
+      "compute_checkpoint_monotonic_ns": 1322602546784358,
+      "compute_live_requests": {
+        "managed_logical": {
+          "encoded_weight_backing": 118145155072
+        },
+        "device": {
+          "virtual_register_pool": 4294967296,
+          "basis_conversion_workspace": 9395339264,
+          "evaluator_tables": 67109632,
+          "input_pools_keys_constants_and_ciphertexts": 19760420072,
+          "kernel_arguments_and_tables": 256398592,
+          "basis_conversion_metadata": 12190924,
+          "graph_and_program_buffer": 618659840
+        }
+      }
+    },
+    "stages": [
+      {
+        "first_block": 0,
+        "last_block": 3,
+        "cuda_allocatable_bytes": 47667740672,
+        "compute_cuda_used_bytes": 47664267264,
+        "ordinary_requested_bytes": 34405085620,
+        "managed_weight_gpu_backing_bytes": 10519314432,
+        "cuda_execution_overhead_bytes": 2739867212,
+        "cuda_overhead_released_with_program_bytes": 869011020,
+        "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+        "managed_weight_capacity_bytes": 118145155072,
+        "compute_checkpoint_monotonic_ns": 1322602546784358,
+        "compute_live_requests": {
+          "managed_logical": {
+            "encoded_weight_backing": 118145155072
+          },
+          "device": {
+            "virtual_register_pool": 4294967296,
+            "basis_conversion_workspace": 9395339264,
+            "evaluator_tables": 67109632,
+            "input_pools_keys_constants_and_ciphertexts": 19760420072,
+            "kernel_arguments_and_tables": 256398592,
+            "basis_conversion_metadata": 12190924,
+            "graph_and_program_buffer": 618659840
+          }
+        }
+      },
+      {
+        "first_block": 4,
+        "last_block": 7,
+        "cuda_allocatable_bytes": 47667740672,
+        "compute_cuda_used_bytes": 47664267264,
+        "ordinary_requested_bytes": 34405085620,
+        "managed_weight_gpu_backing_bytes": 10519314432,
+        "cuda_execution_overhead_bytes": 2739867212,
+        "cuda_overhead_released_with_program_bytes": 869011020,
+        "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+        "managed_weight_capacity_bytes": 118145155072,
+        "compute_checkpoint_monotonic_ns": 1323026762034643,
+        "compute_live_requests": {
+          "managed_logical": {
+            "encoded_weight_backing": 118145155072
+          },
+          "device": {
+            "virtual_register_pool": 4294967296,
+            "basis_conversion_workspace": 9395339264,
+            "evaluator_tables": 67109632,
+            "input_pools_keys_constants_and_ciphertexts": 19760420072,
+            "kernel_arguments_and_tables": 256398592,
+            "basis_conversion_metadata": 12190924,
+            "graph_and_program_buffer": 618659840
+          }
+        }
+      },
+      {
+        "first_block": 8,
+        "last_block": 11,
+        "cuda_allocatable_bytes": 47667740672,
+        "compute_cuda_used_bytes": 47664267264,
+        "ordinary_requested_bytes": 34405085620,
+        "managed_weight_gpu_backing_bytes": 10519314432,
+        "cuda_execution_overhead_bytes": 2739867212,
+        "cuda_overhead_released_with_program_bytes": 869011020,
+        "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+        "managed_weight_capacity_bytes": 118145155072,
+        "compute_checkpoint_monotonic_ns": 1323442865372631,
+        "compute_live_requests": {
+          "managed_logical": {
+            "encoded_weight_backing": 118145155072
+          },
+          "device": {
+            "virtual_register_pool": 4294967296,
+            "basis_conversion_workspace": 9395339264,
+            "evaluator_tables": 67109632,
+            "input_pools_keys_constants_and_ciphertexts": 19760420072,
+            "kernel_arguments_and_tables": 256398592,
+            "basis_conversion_metadata": 12190924,
+            "graph_and_program_buffer": 618659840
+          }
+        }
+      },
+      {
+        "first_block": 12,
+        "last_block": 15,
+        "cuda_allocatable_bytes": 47667740672,
+        "compute_cuda_used_bytes": 47664267264,
+        "ordinary_requested_bytes": 34405085620,
+        "managed_weight_gpu_backing_bytes": 10519314432,
+        "cuda_execution_overhead_bytes": 2739867212,
+        "cuda_overhead_released_with_program_bytes": 869011020,
+        "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+        "managed_weight_capacity_bytes": 118145155072,
+        "compute_checkpoint_monotonic_ns": 1323927745821377,
+        "compute_live_requests": {
+          "managed_logical": {
+            "encoded_weight_backing": 118145155072
+          },
+          "device": {
+            "virtual_register_pool": 4294967296,
+            "basis_conversion_workspace": 9395339264,
+            "evaluator_tables": 67109632,
+            "input_pools_keys_constants_and_ciphertexts": 19760420072,
+            "kernel_arguments_and_tables": 256398592,
+            "basis_conversion_metadata": 12190924,
+            "graph_and_program_buffer": 618659840
+          }
+        }
+      },
+      {
+        "first_block": 16,
+        "last_block": 19,
+        "cuda_allocatable_bytes": 47667740672,
+        "compute_cuda_used_bytes": 47664267264,
+        "ordinary_requested_bytes": 34405085620,
+        "managed_weight_gpu_backing_bytes": 10519314432,
+        "cuda_execution_overhead_bytes": 2739867212,
+        "cuda_overhead_released_with_program_bytes": 869011020,
+        "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+        "managed_weight_capacity_bytes": 118145155072,
+        "compute_checkpoint_monotonic_ns": 1324407361850730,
+        "compute_live_requests": {
+          "managed_logical": {
+            "encoded_weight_backing": 118145155072
+          },
+          "device": {
+            "virtual_register_pool": 4294967296,
+            "basis_conversion_workspace": 9395339264,
+            "evaluator_tables": 67109632,
+            "input_pools_keys_constants_and_ciphertexts": 19760420072,
+            "kernel_arguments_and_tables": 256398592,
+            "basis_conversion_metadata": 12190924,
+            "graph_and_program_buffer": 618659840
+          }
+        }
+      },
+      {
+        "first_block": 20,
+        "last_block": 23,
+        "cuda_allocatable_bytes": 47667740672,
+        "compute_cuda_used_bytes": 47664267264,
+        "ordinary_requested_bytes": 34405085620,
+        "managed_weight_gpu_backing_bytes": 10519314432,
+        "cuda_execution_overhead_bytes": 2739867212,
+        "cuda_overhead_released_with_program_bytes": 869011020,
+        "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+        "managed_weight_capacity_bytes": 118145155072,
+        "compute_checkpoint_monotonic_ns": 1324888775580468,
+        "compute_live_requests": {
+          "managed_logical": {
+            "encoded_weight_backing": 118145155072
+          },
+          "device": {
+            "virtual_register_pool": 4294967296,
+            "basis_conversion_workspace": 9395339264,
+            "evaluator_tables": 67109632,
+            "input_pools_keys_constants_and_ciphertexts": 19760420072,
+            "kernel_arguments_and_tables": 256398592,
+            "basis_conversion_metadata": 12190924,
+            "graph_and_program_buffer": 618659840
+          }
+        }
+      },
+      {
+        "first_block": 24,
+        "last_block": 27,
+        "cuda_allocatable_bytes": 47667740672,
+        "compute_cuda_used_bytes": 47664267264,
+        "ordinary_requested_bytes": 34405085620,
+        "managed_weight_gpu_backing_bytes": 10519314432,
+        "cuda_execution_overhead_bytes": 2739867212,
+        "cuda_overhead_released_with_program_bytes": 869011020,
+        "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+        "managed_weight_capacity_bytes": 118145155072,
+        "compute_checkpoint_monotonic_ns": 1325370650678093,
+        "compute_live_requests": {
+          "managed_logical": {
+            "encoded_weight_backing": 118145155072
+          },
+          "device": {
+            "virtual_register_pool": 4294967296,
+            "basis_conversion_workspace": 9395339264,
+            "evaluator_tables": 67109632,
+            "input_pools_keys_constants_and_ciphertexts": 19760420072,
+            "kernel_arguments_and_tables": 256398592,
+            "basis_conversion_metadata": 12190924,
+            "graph_and_program_buffer": 618659840
+          }
+        }
+      },
+      {
+        "first_block": 28,
+        "last_block": 31,
+        "cuda_allocatable_bytes": 47667740672,
+        "compute_cuda_used_bytes": 47664267264,
+        "ordinary_requested_bytes": 34405085620,
+        "managed_weight_gpu_backing_bytes": 10519314432,
+        "cuda_execution_overhead_bytes": 2739867212,
+        "cuda_overhead_released_with_program_bytes": 869011020,
+        "cuda_overhead_retained_after_native_deallocation_bytes": 1870856192,
+        "managed_weight_capacity_bytes": 118145155072,
+        "compute_checkpoint_monotonic_ns": 1325858759701040,
+        "compute_live_requests": {
+          "managed_logical": {
+            "encoded_weight_backing": 118145155072
+          },
+          "device": {
+            "virtual_register_pool": 4294967296,
+            "basis_conversion_workspace": 9395339264,
+            "evaluator_tables": 67109632,
+            "input_pools_keys_constants_and_ciphertexts": 19760420072,
+            "kernel_arguments_and_tables": 256398592,
+            "basis_conversion_metadata": 12190924,
+            "graph_and_program_buffer": 618659840
+          }
+        }
+      }
+    ],
+    "audit": {
+      "live_pointer_overwrites": 0,
+      "untracked_frees": 0
+    },
+    "observed_api_counts": {
+      "cudaMallocManaged": 192,
+      "cudaMalloc": 1856776,
+      "cudaMallocHost": 208,
+      "cudaFreeHost": 168,
+      "cudaFree": 1856960
+    },
+    "maximum_timestamp_inversion_ns": 0,
+    "minimum_event_to_checkpoint_distance_ns": 157333,
+    "method": "Ordinary live requests at each synchronized checkpoint; managed-weight backing from subsequent controlled destruction within the same stage. Not exact per-page payload residency; not a sum of stage peaks."
+  },
+  "cache_steps": [
+    {
+      "prior_positions": 127,
+      "attempts": 3,
+      "passed_1pct_gate": 2,
+      "compute_seconds": {
+        "median": 12.466904676,
+        "min": 12.463345101,
+        "max": 12.469907818
+      },
+      "upload_through_download_seconds": {
+        "median": 12.535435538,
+        "min": 12.532708356,
+        "max": 12.539268106
+      },
+      "sample_peak_mib": {
+        "median": 22481,
+        "min": 22481,
+        "max": 22481
+      },
+      "matched_relative_l2": {
+        "median": 0.00415194595192021,
+        "min": 0.0035898488279542244,
+        "max": 249908675.46998692
+      }
+    },
+    {
+      "prior_positions": 128,
+      "attempts": 3,
+      "passed_1pct_gate": 3,
+      "compute_seconds": {
+        "median": 25.066673149,
+        "min": 25.062386546,
+        "max": 25.078400851
+      },
+      "upload_through_download_seconds": {
+        "median": 25.10877977,
+        "min": 25.105409974,
+        "max": 25.123363433
+      },
+      "sample_peak_mib": {
+        "median": 22875,
+        "min": 22875,
+        "max": 22875
+      },
+      "matched_relative_l2": {
+        "median": 0.007650733836867566,
+        "min": 0.007440369401974734,
+        "max": 0.0084640601203169
+      }
+    }
+  ]
+}

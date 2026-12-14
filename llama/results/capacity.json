@@ -1,0 +1,293 @@
+{
+  "historical_contexts": [
+    {
+      "scope": "attention",
+      "context": 128,
+      "schedule": "dense",
+      "trials": 3,
+      "quality_failures": 1,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 12.462935652118176,
+      "peak_gib": 21.8798828125,
+      "max_matched_relative_l2": 0.0477003517221807
+    },
+    {
+      "scope": "attention",
+      "context": 128,
+      "schedule": "streaming",
+      "trials": 3,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 12.462319809943438,
+      "peak_gib": 21.8798828125,
+      "max_matched_relative_l2": 0.003333774593234742
+    },
+    {
+      "scope": "attention",
+      "context": 256,
+      "schedule": "dense",
+      "trials": 3,
+      "quality_failures": 1,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 37.533988129813224,
+      "peak_gib": 22.9560546875,
+      "max_matched_relative_l2": 0.05462233776212762
+    },
+    {
+      "scope": "attention",
+      "context": 256,
+      "schedule": "streaming",
+      "trials": 3,
+      "quality_failures": 1,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 37.54330939310603,
+      "peak_gib": 22.9541015625,
+      "max_matched_relative_l2": 0.04392319708828482
+    },
+    {
+      "scope": "attention",
+      "context": 512,
+      "schedule": "dense",
+      "trials": 3,
+      "quality_failures": 1,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 118.46255401405506,
+      "peak_gib": 23.3955078125,
+      "max_matched_relative_l2": 1.2605019202478565e+28
+    },
+    {
+      "scope": "attention",
+      "context": 512,
+      "schedule": "streaming",
+      "trials": 3,
+      "quality_failures": 1,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 118.51385235413909,
+      "peak_gib": 23.3974609375,
+      "max_matched_relative_l2": 1.258092639958847e+28
+    },
+    {
+      "scope": "attention",
+      "context": 1024,
+      "schedule": "dense",
+      "trials": 3,
+      "quality_failures": 1,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 403.7378356519621,
+      "peak_gib": 27.4697265625,
+      "max_matched_relative_l2": 8.760883826601769e+27
+    },
+    {
+      "scope": "attention",
+      "context": 1024,
+      "schedule": "streaming",
+      "trials": 3,
+      "quality_failures": 1,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 403.66989086195827,
+      "peak_gib": 24.4697265625,
+      "max_matched_relative_l2": 1.7568693118279438e+28
+    },
+    {
+      "scope": "attention",
+      "context": 2048,
+      "schedule": "dense",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 1466.4249117588624,
+      "peak_gib": 42.3603515625,
+      "max_matched_relative_l2": 0.001089693585623357
+    },
+    {
+      "scope": "attention",
+      "context": 2048,
+      "schedule": "streaming",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 1468.6415447250474,
+      "peak_gib": 28.3623046875,
+      "max_matched_relative_l2": 0.0011116912541723877
+    },
+    {
+      "scope": "attention",
+      "context": 4096,
+      "schedule": "streaming",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 0,
+      "median_seconds": 5574.615353230853,
+      "peak_gib": 39.1552734375,
+      "max_matched_relative_l2": 0.0014361922791978196
+    },
+    {
+      "scope": "model",
+      "context": 128,
+      "schedule": "dense",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 1,
+      "median_seconds": 3209.501164060086,
+      "peak_gib": 44.3916015625,
+      "max_matched_relative_l2": 0.9784349947536393
+    },
+    {
+      "scope": "model",
+      "context": 128,
+      "schedule": "streaming",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 1,
+      "median_seconds": 3507.734756368911,
+      "peak_gib": 44.3916015625,
+      "max_matched_relative_l2": 0.8998562745025085
+    },
+    {
+      "scope": "model",
+      "context": 256,
+      "schedule": "dense",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 1,
+      "median_seconds": 4462.447478604969,
+      "peak_gib": 44.3916015625,
+      "max_matched_relative_l2": 0.7126827282757054
+    },
+    {
+      "scope": "model",
+      "context": 256,
+      "schedule": "streaming",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 1,
+      "median_seconds": 4670.667026707903,
+      "peak_gib": 44.3916015625,
+      "max_matched_relative_l2": 0.6642569635184583
+    },
+    {
+      "scope": "model",
+      "context": 512,
+      "schedule": "dense",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 1,
+      "median_seconds": 8290.66534327413,
+      "peak_gib": 44.3916015625,
+      "max_matched_relative_l2": 1676.2918145255655
+    },
+    {
+      "scope": "model",
+      "context": 512,
+      "schedule": "streaming",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 1,
+      "median_seconds": 8462.232180274092,
+      "peak_gib": 44.3916015625,
+      "max_matched_relative_l2": 1674.7794650049007
+    },
+    {
+      "scope": "model",
+      "context": 1024,
+      "schedule": "dense",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 1,
+      "median_seconds": 20270.224073090125,
+      "peak_gib": 44.3916015625,
+      "max_matched_relative_l2": 2254.9750743536147
+    },
+    {
+      "scope": "model",
+      "context": 1024,
+      "schedule": "streaming",
+      "trials": 1,
+      "quality_failures": 0,
+      "model_fidelity_unqualified": 1,
+      "median_seconds": 20129.72020795499,
+      "peak_gib": 44.3916015625,
+      "max_matched_relative_l2": 2254.3199261840155
+    }
+  ],
+  "observed_limits": [
+    "One frozen passage; single-run model/capacity measurements",
+    "OOM has no completed latency or peak coordinate",
+    "Capacity is conditional on compiler allocation, runtime policy and hardware",
+    "Numerical failures remain in the measured series",
+    "Public encoded-weight staging is included online; OS cache state was not controlled; no resident-weight speedup claim"
+  ],
+  "failed_executions": [
+    {
+      "scope": "attention",
+      "context": 4096,
+      "schedule": "dense",
+      "campaign": "attention-run-32216338",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "model",
+      "context": 2048,
+      "schedule": "dense",
+      "campaign": "model-run-32216343",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "model",
+      "context": 2048,
+      "schedule": "streaming",
+      "campaign": "model-run-32216343",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "model",
+      "context": 2048,
+      "schedule": "dense",
+      "campaign": "allocation-refined-model2048/model-run-32223931",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "model",
+      "context": 2048,
+      "schedule": "streaming",
+      "campaign": "allocation-refined-streaming2048/model-run-32228818",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "model",
+      "context": 1536,
+      "schedule": "streaming",
+      "campaign": "model-run-32231597",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "model",
+      "context": 1536,
+      "schedule": "dense",
+      "campaign": "model-run-32231598",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "attention",
+      "context": 5120,
+      "schedule": "streaming",
+      "campaign": "attention-run-32242772",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "attention",
+      "context": 5120,
+      "schedule": "streaming",
+      "campaign": "attention-run-32244398",
+      "status": "gpu_oom"
+    },
+    {
+      "scope": "attention",
+      "context": 4096,
+      "schedule": "dense",
+      "campaign": "attention-run-32216356",
+      "status": "gpu_oom"
+    }
+  ],
+  "scope": "Historical native Cerium campaign; isolated attention and complete-model fidelity use separate checks."
+}

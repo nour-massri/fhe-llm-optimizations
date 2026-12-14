@@ -1,0 +1,74 @@
+[
+  {
+    "context": "128",
+    "schedule": "dense",
+    "online_first_logit_seconds": "3209.501164060086",
+    "encrypted_compute_seconds": "976.6363000641577",
+    "public_encoded_weight_staging_seconds": "1888.7023573582992",
+    "program_prepare_seconds": "269.8934047189541",
+    "other_online_seconds": "74.269101918675"
+  },
+  {
+    "context": "128",
+    "schedule": "streaming",
+    "online_first_logit_seconds": "3507.734756368911",
+    "encrypted_compute_seconds": "974.0783189975191",
+    "public_encoded_weight_staging_seconds": "2123.5126035632566",
+    "program_prepare_seconds": "335.46588260680437",
+    "other_online_seconds": "74.67795120133087"
+  },
+  {
+    "context": "512",
+    "schedule": "streaming",
+    "online_first_logit_seconds": "8462.232180274092",
+    "encrypted_compute_seconds": "6099.029458899284",
+    "public_encoded_weight_staging_seconds": "1791.4573337349575",
+    "program_prepare_seconds": "437.1445375920739",
+    "other_online_seconds": "134.60085004777648"
+  },
+  {
+    "context": "1024",
+    "schedule": "dense",
+    "online_first_logit_seconds": "20270.224073090125",
+    "encrypted_compute_seconds": "17952.87126764632",
+    "public_encoded_weight_staging_seconds": "1703.961729362607",
+    "program_prepare_seconds": "511.0969125109259",
+    "other_online_seconds": "102.29416357027367"
+  },
+  {
+    "context": "1024",
+    "schedule": "streaming",
+    "online_first_logit_seconds": "20129.72020795499",
+    "encrypted_compute_seconds": "17804.970448747743",
+    "public_encoded_weight_staging_seconds": "1736.05231408705",
+    "program_prepare_seconds": "485.3646811149083",
+    "other_online_seconds": "103.33276400528848"
+  },
+  {
+    "context": "256",
+    "schedule": "dense",
+    "online_first_logit_seconds": "4462.447478604969",
+    "encrypted_compute_seconds": "2366.137825011974",
+    "public_encoded_weight_staging_seconds": "1685.280941345496",
+    "program_prepare_seconds": "329.38699186220765",
+    "other_online_seconds": "81.64172038529068"
+  },
+  {
+    "context": "512",
+    "schedule": "dense",
+    "online_first_logit_seconds": "8290.66534327413",
+    "encrypted_compute_seconds": "6106.79070652579",
+    "public_encoded_weight_staging_seconds": "1615.8824284074362",
+    "program_prepare_seconds": "473.057732979767",
+    "other_online_seconds": "94.93447536113672"
+  },
+  {
+    "context": "256",
+    "schedule": "streaming",
+    "online_first_logit_seconds": "4670.667026707903",
+    "encrypted_compute_seconds": "2367.2852705677506",
+    "public_encoded_weight_staging_seconds": "1767.5511400229298",
+    "program_prepare_seconds": "454.7344985769596",
+    "other_online_seconds": "81.09611754026264"
+  }
+]

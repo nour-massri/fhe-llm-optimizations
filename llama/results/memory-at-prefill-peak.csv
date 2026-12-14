@@ -1,0 +1,20 @@
+category,bytes,gib,share_of_peak,basis
+Rotation keys,8110211072,7.55322265625,0.17015285322817714,Descriptor payload reconciled against intercepted direct CUDA calls
+Inverse rotation keys,5940183040,5.5322265625,0.12462549790388822,Descriptor payload reconciled against intercepted direct CUDA calls
+Multiplication/relinearization keys,2479882240,2.3095703125,0.05202812048414751,Descriptor payload reconciled against intercepted direct CUDA calls
+Plaintext constants,1556616320,1.4497119188308716,0.032657930339688356,Descriptor payload reconciled against intercepted direct CUDA calls
+Function return ciphertext buffers,740294656,0.689453125,0.015531438926768771,Descriptor payload reconciled against intercepted direct CUDA calls
+Function argument ciphertext buffers,522715136,0.48681640625,0.01096660383143659,Descriptor payload reconciled against intercepted direct CUDA calls
+Conjugation keys,328204288,0.3056640625,0.006885751252236013,Descriptor payload reconciled against intercepted direct CUDA calls
+Bootstrap keys,56098816,0.05224609375,0.001176957482410948,Descriptor payload reconciled against intercepted direct CUDA calls
+Program ciphertext inputs,23068672,0.021484375,0.00048398251613160473,Descriptor payload reconciled against intercepted direct CUDA calls
+Ephemeral keys,3145728,0.0029296875,6.599761583612791e-05,Descriptor payload reconciled against intercepted direct CUDA calls
+Other bytes in input allocation stacks,104,9.685754776000977e-08,2.181928013788002e-09,Difference between ledger stack group and descriptor totals
+virtual register pool,4294967296,4.0,0.09010874482159333,Intercepted native CUDA backing allocations at peak
+basis conversion workspace,9395339264,8.750091552734375,0.19711494172273025,Intercepted native CUDA backing allocations at peak
+evaluator tables,67109632,0.0625007152557373,0.0014079652505365743,Intercepted native CUDA backing allocations at peak
+kernel arguments and tables,256398592,0.23878979682922363,0.005379262217121156,Intercepted native CUDA backing allocations at peak
+basis conversion metadata,12190924,0.011353682726621628,0.00025576652489962,Intercepted native CUDA backing allocations at peak
+graph and program buffer,618659840,0.576171875,0.01297953111443849,Intercepted native CUDA backing allocations at peak
+Managed weight GPU backing,10519314432,9.796875,0.22069602735601176,Controlled same-stage teardown attribution; managed backing is not exact live page residency
+CUDA execution overhead,2739867212,2.551700185984373,0.05748262523001952,Controlled same-stage teardown attribution; managed backing is not exact live page residency

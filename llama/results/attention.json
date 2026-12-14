@@ -1,0 +1,907 @@
+{
+  "fixture": "Llama 3.1-8B, block 0, WikiText-2 test stream offset 8192 with BOS",
+  "hardware": "NVIDIA L40S",
+  "native_profile": {
+    "dense": {
+      "allocation": [
+        {
+          "phase": "timed_evaluation_and_output_retrieval",
+          "elapsed_seconds": 403.835997343,
+          "sample_count": 20057,
+          "peak_device_mib": 28129,
+          "peak_realtime_ns": 1796797140072000000,
+          "host_rss_at_phase_end": null,
+          "host_hwm_kib_at_phase_end": null,
+          "simultaneous_api_requested_bytes_by_kind_and_owner": {
+            "device": {
+              "virtual_register_pool": 6442450944,
+              "basis_conversion_workspace": 9395339264,
+              "evaluator_tables": 67109632,
+              "input_pools_keys_constants_and_ciphertexts": 10078246096,
+              "kernel_arguments_and_tables": 46518496,
+              "basis_conversion_metadata": 6075612,
+              "graph_and_program_buffer": 1694498816
+            }
+          },
+          "observed_ordinary_device_allocation_gib": 25.825797449797392,
+          "whole_device_minus_observed_ordinary_gib": 1.643929112702608,
+          "input_pool_payload_bytes_by_category": {
+            "Program ciphertext inputs": 1017118720,
+            "Relinearization keys": 1137704960,
+            "Function ciphertext buffers": 278396928,
+            "Rotation keys": 4666163200,
+            "Plaintext constants": 579196032,
+            "Conjugation keys": 134217728,
+            "Inverse rotation keys": 2235039744,
+            "Ephemeral keys": 3145728,
+            "Bootstrap keys": 27262976
+          },
+          "input_pool_unclassified_remainder_bytes": 80
+        }
+      ],
+      "trace": {
+        "sum_device_event_seconds": 429.38664591606664,
+        "device_event_union_seconds": 402.2844250126953,
+        "seconds_by_category": {
+          "kernel": 429.02521902106645,
+          "gpu_memcpy": 0.3614268950002206
+        },
+        "kernel_seconds_by_namespace": {
+          "bootstrap_32K_35lvl_t1_vec": 179.42095264599178,
+          "OTHER": 0.29523253699934876,
+          "attention_global_rowmax": 40.699804495003804,
+          "attention_global_merge_max": 3.9415237019996634,
+          "attention_global_exp_mask": 1.1562237870000034,
+          "attention_8tiles_dense_stable_reusable": 0.007713116000000002,
+          "attention_global_inverse": 0.6751590130000046,
+          "attention_global_apply": 0.07431823699999994,
+          "matmul_ct128x128_ct128x128": 32.83623532100073,
+          "matmul_ct128x128_ct128x128_transpose": 168.6629852339962,
+          "softmax_128x128_vec": 1.2550709330000107
+        }
+      }
+    },
+    "streaming": {
+      "allocation": [
+        {
+          "phase": "timed_evaluation_and_output_retrieval",
+          "elapsed_seconds": 403.598650455,
+          "sample_count": 20013,
+          "peak_device_mib": 25057,
+          "peak_realtime_ns": 1796797139694000128,
+          "host_rss_at_phase_end": null,
+          "host_hwm_kib_at_phase_end": null,
+          "simultaneous_api_requested_bytes_by_kind_and_owner": {
+            "device": {
+              "virtual_register_pool": 3221225472,
+              "basis_conversion_workspace": 9395339264,
+              "evaluator_tables": 67109632,
+              "input_pools_keys_constants_and_ciphertexts": 10078246096,
+              "kernel_arguments_and_tables": 46518496,
+              "basis_conversion_metadata": 6075612,
+              "graph_and_program_buffer": 1694498816
+            }
+          },
+          "observed_ordinary_device_allocation_gib": 22.825797449797392,
+          "whole_device_minus_observed_ordinary_gib": 1.643929112702608,
+          "input_pool_payload_bytes_by_category": {
+            "Program ciphertext inputs": 1017118720,
+            "Relinearization keys": 1137704960,
+            "Function ciphertext buffers": 278396928,
+            "Rotation keys": 4666163200,
+            "Plaintext constants": 579196032,
+            "Conjugation keys": 134217728,
+            "Inverse rotation keys": 2235039744,
+            "Ephemeral keys": 3145728,
+            "Bootstrap keys": 27262976
+          },
+          "input_pool_unclassified_remainder_bytes": 80
+        }
+      ],
+      "trace": {
+        "sum_device_event_seconds": 429.0517268138355,
+        "device_event_union_seconds": 401.9960521015625,
+        "seconds_by_category": {
+          "kernel": 428.69117750683523,
+          "gpu_memcpy": 0.360549307000248
+        },
+        "kernel_seconds_by_namespace": {
+          "bootstrap_32K_35lvl_t1_vec": 179.2775620269815,
+          "OTHER": 0.29341781499916736,
+          "attention_global_rowmax": 40.632323369002684,
+          "attention_global_merge_max": 3.933658537999925,
+          "attention_global_exp_mask": 1.1495027139999892,
+          "attention_8tiles_streaming_stable_reusable": 0.007741993999999998,
+          "attention_global_inverse": 0.6719615390000182,
+          "attention_global_apply": 0.07352309299999978,
+          "matmul_ct128x128_ct128x128": 32.79462351500006,
+          "matmul_ct128x128_ct128x128_transpose": 168.60487435699383,
+          "softmax_128x128_vec": 1.2519885469999974
+        }
+      }
+    }
+  },
+  "maximum_pairs": [
+    {
+      "context": 1024,
+      "trial": 0,
+      "same_gpu_uuid": true,
+      "evaluation_seconds_saved": 101.18798124603927,
+      "evaluation_fraction_saved": 0.2411895186071501,
+      "evaluation_sampled_device_mib_delta": 24,
+      "original": {
+        "schema_version": 2,
+        "backend": "Cerium",
+        "entry": "attention_8tiles_streaming_stable_reusable",
+        "gpu": "NVIDIA L40S, 595.112.07",
+        "device_total_mib": 46068,
+        "runtime_environment": {
+          "CERIUM_RUNTIME_USE_UVM_EVERYTHING": null,
+          "CERIUM_RUNTIME_NUM_ITERS": null,
+          "CERIUM_RUNTIME_ALL_OPS_IN_STREAM": null,
+          "CERIUM_RUNTIME_REMAPABLES_USE_EXPLICIT_COPY": null,
+          "CERIUM_RUNTIME_PERFORM_UVM_PREFETCHING": null
+        },
+        "immutable_input_policy": "shared logical plaintext/key descriptors",
+        "scalar_encoding_policy": "nearest integer public scalar encodings, fixed across schedules",
+        "trial": 0,
+        "warmups": 0,
+        "seconds": [
+          419.5372246289626
+        ],
+        "median_seconds": 419.5372246289626,
+        "setup_seconds": 78.58799868705682,
+        "peak_device_mib": 25167,
+        "process_setup_and_evaluation_peak_device_mib": 25167,
+        "memory_samples": 20856,
+        "memory_sampler": "independent nvidia-smi process, 20 ms requested",
+        "evaluation_start_epoch": 1796805659.334174,
+        "evaluation_end_epoch": 1796806079.085688,
+        "evaluation_start_monotonic_ns": 1271540044623079,
+        "max_imaginary_output": 1.7879185809423548e-06,
+        "profile_collected_after_timed_repeats": false,
+        "schedule": "streaming",
+        "context": 1024,
+        "packed_positions": 1024,
+        "scope": "isolated native attention QK/global softmax/PV",
+        "fixture": "test-offset8192-bos-layer0-4096.npz",
+        "fixture_sha256": "9f8743252a7f4ba536bc03d53cbcf3cac4af078762153484b5b808644124711a",
+        "tokens_sha256": "ef0ae7d700579dc595cb8310de6a75bc483405b977092d56fd56f3d979b64c45",
+        "checks": {
+          "encrypted_vs_fp64_same_circuit": {
+            "relative_l2": 0.001459502953326647,
+            "max_abs": 0.005132426776497308,
+            "cosine": 0.9999989588593273
+          },
+          "encrypted_vs_exact_softmax": {
+            "relative_l2": 0.02451218930355959,
+            "max_abs": 0.018381190612797697,
+            "cosine": 0.999722589070514
+          },
+          "fp64_circuit_vs_exact_softmax": {
+            "relative_l2": 0.024689903579610168,
+            "max_abs": 0.018074394337776384,
+            "cosine": 0.9997197633023303
+          },
+          "encrypted_vs_fp64_original_12step": {
+            "relative_l2": 0.006781547454030661,
+            "max_abs": 0.03964253036300522,
+            "cosine": 0.999977007861677
+          },
+          "fp64_circuit_vs_original_12step": {
+            "relative_l2": 0.006133907983977943,
+            "max_abs": 0.0345101035865153,
+            "cosine": 0.9999811972912671
+          }
+        },
+        "runner_sha256": "3b3ed296cb9d7f777a3017c46b4094e4806e859acf7df68a4ef32b5cc95131ca",
+        "normalization": "mask scaled by key-tile count, 18 inverse-sqrt steps for multiple tiles",
+        "status": "passed_matched_circuit_gate",
+        "helper_policy": "fixed reusable native primitives",
+        "refresh_signal": "native",
+        "inverse_steps": 18,
+        "max_reduction_order": "packed slots first, then tile axis",
+        "quality_limit_relative_l2": 0.01
+      },
+      "reordered": {
+        "schema_version": 2,
+        "backend": "Cerium",
+        "entry": "attention_8tiles_streaming_stable_reusable_reordered_max",
+        "gpu": "NVIDIA L40S, 595.112.07",
+        "device_total_mib": 46068,
+        "runtime_environment": {
+          "CERIUM_RUNTIME_USE_UVM_EVERYTHING": null,
+          "CERIUM_RUNTIME_NUM_ITERS": null,
+          "CERIUM_RUNTIME_ALL_OPS_IN_STREAM": null,
+          "CERIUM_RUNTIME_REMAPABLES_USE_EXPLICIT_COPY": null,
+          "CERIUM_RUNTIME_PERFORM_UVM_PREFETCHING": null
+        },
+        "immutable_input_policy": "shared logical plaintext/key descriptors",
+        "scalar_encoding_policy": "nearest integer public scalar encodings, fixed across schedules",
+        "trial": 0,
+        "warmups": 0,
+        "seconds": [
+          318.3492433829233
+        ],
+        "median_seconds": 318.3492433829233,
+        "setup_seconds": 50.085006137844175,
+        "peak_device_mib": 25191,
+        "process_setup_and_evaluation_peak_device_mib": 25191,
+        "memory_samples": 15841,
+        "memory_sampler": "independent nvidia-smi process, 20 ms requested",
+        "evaluation_start_epoch": 1796806145.2321339,
+        "evaluation_end_epoch": 1796806463.7945411,
+        "evaluation_start_monotonic_ns": 1272025942583446,
+        "max_imaginary_output": 2.5307295358387467e-06,
+        "profile_collected_after_timed_repeats": false,
+        "schedule": "streaming",
+        "context": 1024,
+        "packed_positions": 1024,
+        "scope": "isolated native attention QK/global softmax/PV",
+        "fixture": "test-offset8192-bos-layer0-4096.npz",
+        "fixture_sha256": "9f8743252a7f4ba536bc03d53cbcf3cac4af078762153484b5b808644124711a",
+        "tokens_sha256": "ef0ae7d700579dc595cb8310de6a75bc483405b977092d56fd56f3d979b64c45",
+        "checks": {
+          "encrypted_vs_fp64_same_circuit": {
+            "relative_l2": 0.0014937344144657775,
+            "max_abs": 0.004593109499582371,
+            "cosine": 0.999998922060426
+          },
+          "encrypted_vs_exact_softmax": {
+            "relative_l2": 0.02454435954046754,
+            "max_abs": 0.018223639541053133,
+            "cosine": 0.9997215079170368
+          },
+          "fp64_circuit_vs_exact_softmax": {
+            "relative_l2": 0.024693071887033725,
+            "max_abs": 0.018074394337776384,
+            "cosine": 0.999719769014108
+          },
+          "encrypted_vs_fp64_original_order": {
+            "relative_l2": 0.0015016804425411695,
+            "max_abs": 0.004593109499582371,
+            "cosine": 0.999998906964887
+          },
+          "fp64_reordered_vs_fp64_original_order": {
+            "relative_l2": 0.00026108443560600176,
+            "max_abs": 0.00022842003284115342,
+            "cosine": 0.9999999659884662
+          },
+          "encrypted_vs_fp64_original_12step": {
+            "relative_l2": 0.0059256206759056036,
+            "max_abs": 0.03285377842143212,
+            "cosine": 0.9999824510970287
+          },
+          "fp64_circuit_vs_original_12step": {
+            "relative_l2": 0.006139463204634274,
+            "max_abs": 0.034510103586068895,
+            "cosine": 0.9999811649463078
+          }
+        },
+        "runner_sha256": "3b3ed296cb9d7f777a3017c46b4094e4806e859acf7df68a4ef32b5cc95131ca",
+        "normalization": "mask scaled by key-tile count, 18 inverse-sqrt steps for multiple tiles",
+        "status": "passed_matched_circuit_gate",
+        "helper_policy": "fixed reusable native primitives",
+        "refresh_signal": "native",
+        "inverse_steps": 18,
+        "max_reduction_order": "tile axis first, then packed slots",
+        "quality_limit_relative_l2": 0.01
+      }
+    },
+    {
+      "context": 1024,
+      "trial": 2,
+      "same_gpu_uuid": true,
+      "evaluation_seconds_saved": 101.47035840922035,
+      "evaluation_fraction_saved": 0.24167250380279404,
+      "evaluation_sampled_device_mib_delta": 22,
+      "original": {
+        "schema_version": 2,
+        "backend": "Cerium",
+        "entry": "attention_8tiles_streaming_stable_reusable",
+        "gpu": "NVIDIA L40S, 595.112.07",
+        "device_total_mib": 46068,
+        "runtime_environment": {
+          "CERIUM_RUNTIME_USE_UVM_EVERYTHING": null,
+          "CERIUM_RUNTIME_NUM_ITERS": null,
+          "CERIUM_RUNTIME_ALL_OPS_IN_STREAM": null,
+          "CERIUM_RUNTIME_REMAPABLES_USE_EXPLICIT_COPY": null,
+          "CERIUM_RUNTIME_PERFORM_UVM_PREFETCHING": null
+        },
+        "immutable_input_policy": "shared logical plaintext/key descriptors",
+        "scalar_encoding_policy": "nearest integer public scalar encodings, fixed across schedules",
+        "trial": 2,
+        "warmups": 0,
+        "seconds": [
+          419.8672038090881
+        ],
+        "median_seconds": 419.8672038090881,
+        "setup_seconds": 48.673143262043595,
+        "peak_device_mib": 25169,
+        "process_setup_and_evaluation_peak_device_mib": 25169,
+        "memory_samples": 20832,
+        "memory_sampler": "independent nvidia-smi process, 20 ms requested",
+        "evaluation_start_epoch": 1796806032.9456062,
+        "evaluation_end_epoch": 1796806453.013796,
+        "evaluation_start_monotonic_ns": 1328312633092452,
+        "max_imaginary_output": 9.24497550584324e-07,
+        "profile_collected_after_timed_repeats": false,
+        "schedule": "streaming",
+        "context": 1024,
+        "packed_positions": 1024,
+        "scope": "isolated native attention QK/global softmax/PV",
+        "fixture": "test-offset8192-bos-layer0-4096.npz",
+        "fixture_sha256": "9f8743252a7f4ba536bc03d53cbcf3cac4af078762153484b5b808644124711a",
+        "tokens_sha256": "ef0ae7d700579dc595cb8310de6a75bc483405b977092d56fd56f3d979b64c45",
+        "checks": {
+          "encrypted_vs_fp64_same_circuit": {
+            "relative_l2": 0.0011591042160088235,
+            "max_abs": 0.004049627561763065,
+            "cosine": 0.9999993597010501
+          },
+          "encrypted_vs_exact_softmax": {
+            "relative_l2": 0.02463284477001328,
+            "max_abs": 0.017967801730517905,
+            "cosine": 0.9997194288419685
+          },
+          "fp64_circuit_vs_exact_softmax": {
+            "relative_l2": 0.024689903579610168,
+            "max_abs": 0.018074394337776384,
+            "cosine": 0.9997197633023303
+          },
+          "encrypted_vs_fp64_original_12step": {
+            "relative_l2": 0.006540901183865166,
+            "max_abs": 0.035576580803392883,
+            "cosine": 0.999978613947526
+          },
+          "fp64_circuit_vs_original_12step": {
+            "relative_l2": 0.006133907983977943,
+            "max_abs": 0.0345101035865153,
+            "cosine": 0.9999811972912671
+          }
+        },
+        "runner_sha256": "3b3ed296cb9d7f777a3017c46b4094e4806e859acf7df68a4ef32b5cc95131ca",
+        "normalization": "mask scaled by key-tile count, 18 inverse-sqrt steps for multiple tiles",
+        "status": "passed_matched_circuit_gate",
+        "helper_policy": "fixed reusable native primitives",
+        "refresh_signal": "native",
+        "inverse_steps": 18,
+        "max_reduction_order": "packed slots first, then tile axis",
+        "quality_limit_relative_l2": 0.01
+      },
+      "reordered": {
+        "schema_version": 2,
+        "backend": "Cerium",
+        "entry": "attention_8tiles_streaming_stable_reusable_reordered_max",
+        "gpu": "NVIDIA L40S, 595.112.07",
+        "device_total_mib": 46068,
+        "runtime_environment": {
+          "CERIUM_RUNTIME_USE_UVM_EVERYTHING": null,
+          "CERIUM_RUNTIME_NUM_ITERS": null,
+          "CERIUM_RUNTIME_ALL_OPS_IN_STREAM": null,
+          "CERIUM_RUNTIME_REMAPABLES_USE_EXPLICIT_COPY": null,
+          "CERIUM_RUNTIME_PERFORM_UVM_PREFETCHING": null
+        },
+        "immutable_input_policy": "shared logical plaintext/key descriptors",
+        "scalar_encoding_policy": "nearest integer public scalar encodings, fixed across schedules",
+        "trial": 2,
+        "warmups": 0,
+        "seconds": [
+          318.39684539986774
+        ],
+        "median_seconds": 318.39684539986774,
+        "setup_seconds": 68.08141292305663,
+        "peak_device_mib": 25191,
+        "process_setup_and_evaluation_peak_device_mib": 25191,
+        "memory_samples": 15803,
+        "memory_sampler": "independent nvidia-smi process, 20 ms requested",
+        "evaluation_start_epoch": 1796805648.5425277,
+        "evaluation_end_epoch": 1796805967.1393318,
+        "evaluation_start_monotonic_ns": 1327928230016639,
+        "max_imaginary_output": 9.221155394930585e-07,
+        "profile_collected_after_timed_repeats": false,
+        "schedule": "streaming",
+        "context": 1024,
+        "packed_positions": 1024,
+        "scope": "isolated native attention QK/global softmax/PV",
+        "fixture": "test-offset8192-bos-layer0-4096.npz",
+        "fixture_sha256": "9f8743252a7f4ba536bc03d53cbcf3cac4af078762153484b5b808644124711a",
+        "tokens_sha256": "ef0ae7d700579dc595cb8310de6a75bc483405b977092d56fd56f3d979b64c45",
+        "checks": {
+          "encrypted_vs_fp64_same_circuit": {
+            "relative_l2": 0.0011782184306670634,
+            "max_abs": 0.0039276738495038635,
+            "cosine": 0.9999993340097271
+          },
+          "encrypted_vs_exact_softmax": {
+            "relative_l2": 0.02458362684065576,
+            "max_abs": 0.01820230083562984,
+            "cosine": 0.9997208056253113
+          },
+          "fp64_circuit_vs_exact_softmax": {
+            "relative_l2": 0.024693071887033725,
+            "max_abs": 0.018074394337776384,
+            "cosine": 0.999719769014108
+          },
+          "encrypted_vs_fp64_original_order": {
+            "relative_l2": 0.0011939562368655254,
+            "max_abs": 0.0039276738495038635,
+            "cosine": 0.9999993125921949
+          },
+          "fp64_reordered_vs_fp64_original_order": {
+            "relative_l2": 0.00026108443560600176,
+            "max_abs": 0.00022842003284115342,
+            "cosine": 0.9999999659884662
+          },
+          "encrypted_vs_fp64_original_12step": {
+            "relative_l2": 0.006487790954018774,
+            "max_abs": 0.035350250559431716,
+            "cosine": 0.9999789575153726
+          },
+          "fp64_circuit_vs_original_12step": {
+            "relative_l2": 0.006139463204634274,
+            "max_abs": 0.034510103586068895,
+            "cosine": 0.9999811649463078
+          }
+        },
+        "runner_sha256": "3b3ed296cb9d7f777a3017c46b4094e4806e859acf7df68a4ef32b5cc95131ca",
+        "normalization": "mask scaled by key-tile count, 18 inverse-sqrt steps for multiple tiles",
+        "status": "passed_matched_circuit_gate",
+        "helper_policy": "fixed reusable native primitives",
+        "refresh_signal": "native",
+        "inverse_steps": 18,
+        "max_reduction_order": "tile axis first, then packed slots",
+        "quality_limit_relative_l2": 0.01
+      }
+    }
+  ],
+  "ordinary_qk_pair": {
+    "baseline": {
+      "seconds": [
+        403.3525602670852
+      ],
+      "median_seconds": 403.3525602670852,
+      "speedup_relative_to_native": 1.0,
+      "setup_seconds": 91.27526885387488,
+      "peak_device_mib": 21471,
+      "whole_process_peak_device_mib": 21471,
+      "rotation_key_bytes": 6901202944,
+      "rotation_key_delta_bytes": 0,
+      "added_rotation_descriptors_count": 0,
+      "removed_rotation_descriptors_count": 0,
+      "plain_constant_bytes": 579196032,
+      "plain_constant_delta_bytes": 0,
+      "gate": "pass",
+      "matched_relative_l2": 0.0010543894356918322,
+      "exact_relative_l2": 0.025009399082801025,
+      "matched_vs_exact_relative_l2": 0.024784032353345767,
+      "worst_head_relative_l2": 0.0025956043616771622,
+      "bootstrap_helper_calls": 3600,
+      "direct_delta_from_native": {
+        "relative_l2": 0.0,
+        "max_abs": 0.0,
+        "rmse": 0.0
+      }
+    },
+    "converted": {
+      "seconds": [
+        281.7183148039039
+      ],
+      "median_seconds": 281.7183148039039,
+      "speedup_relative_to_native": 1.4317583879764701,
+      "setup_seconds": 78.72050145105459,
+      "peak_device_mib": 23347,
+      "whole_process_peak_device_mib": 23347,
+      "rotation_key_bytes": 7661420544,
+      "rotation_key_delta_bytes": 760217600,
+      "added_rotation_descriptors_count": 284,
+      "removed_rotation_descriptors_count": 88,
+      "plain_constant_bytes": 2461373568,
+      "plain_constant_delta_bytes": 1882177536,
+      "gate": "pass",
+      "matched_relative_l2": 0.0012664474733358334,
+      "exact_relative_l2": 0.0250447650745339,
+      "matched_vs_exact_relative_l2": 0.024784032353345767,
+      "worst_head_relative_l2": 0.002398661200128167,
+      "bootstrap_helper_calls": 3600,
+      "direct_delta_from_native": {
+        "relative_l2": 0.0012157892082587662,
+        "max_abs": 0.0026180907415071226,
+        "rmse": 1.1125003601798702e-05
+      }
+    }
+  },
+  "combined_protocol": {
+    "context": 1024,
+    "query_heads": 32,
+    "kv_heads": 8,
+    "width": 128,
+    "calls_per_arm": 1,
+    "warmups": 0,
+    "centered_bootstrap": true,
+    "denominator_scale_multiplier": 8,
+    "later_inverse_steps": [
+      12,
+      18
+    ],
+    "compiled_vector_bootstraps": [
+      3600,
+      2368
+    ],
+    "relative_l2_limit": 0.01
+  },
+  "combined_pairs": [
+    {
+      "job": 32360247,
+      "key": 0,
+      "baseline_seconds": 403.94353716704063,
+      "candidate_seconds": 198.45183519413695,
+      "baseline_peak_mib": 25057,
+      "candidate_peak_mib": 23483,
+      "baseline_matched_relative_l2": 0.0010013674852396134,
+      "baseline_head_relative_l2": [
+        0.0010294244926890212,
+        0.0011268955816095255,
+        0.0009709549653757217,
+        0.0016460204727479111,
+        0.0010438635345152,
+        0.00038345300944687136,
+        0.0010583744778090098,
+        0.00036219406570424433,
+        0.0017896157277970163,
+        0.0011007655658703866,
+        0.001197459990024145,
+        0.0007225090327095107,
+        0.0011758782481333442,
+        0.0006326243176168184,
+        0.0003369475991721445,
+        0.0004507390345691291,
+        0.0005145526992940118,
+        0.0005940466260615015,
+        0.0005811618005153488,
+        0.0018516466056963797,
+        0.0006785666313317596,
+        0.00047501241116390227,
+        0.001356728560150223,
+        0.00022193511505629978,
+        0.0009305034435444823,
+        0.00046090905853004855,
+        0.0005313602276646045,
+        0.0005164615251538973,
+        0.0008313946045126398,
+        0.0014868882111892313,
+        0.0010366658992866245,
+        0.0011576824507850843
+      ],
+      "baseline_exact_softmax_relative_l2": 0.025023573631015397,
+      "candidate_matched_relative_l2": 0.0015062233316822861,
+      "candidate_head_relative_l2": [
+        0.0012524204448764375,
+        0.002247923050275464,
+        0.0012077360348744174,
+        0.002582093628176033,
+        0.00045916398316588714,
+        0.0005265511102503669,
+        0.0010207772460673586,
+        0.0005590211963662802,
+        0.0022228949641923197,
+        0.0028086935110199617,
+        0.001819573073228367,
+        0.0008003537285352061,
+        0.0007852961579931847,
+        0.0006513823889901839,
+        0.0003743685026828595,
+        0.00048743212586729623,
+        0.0016244424893606766,
+        0.0033203015925081522,
+        0.001869937791807125,
+        0.00915354449663671,
+        0.0008792797601447478,
+        0.0005689766806386762,
+        0.0014372754024955764,
+        0.00026831964742017155,
+        0.001057371302286938,
+        0.0029109393093053448,
+        0.0017475379742644588,
+        0.0026934418812239996,
+        0.0007364289693351723,
+        0.0011928168596834132,
+        0.0015785298246581182,
+        0.0014758249380432545
+      ],
+      "candidate_exact_softmax_relative_l2": 0.02459129399110805
+    },
+    {
+      "job": 32359258,
+      "key": 1,
+      "baseline_seconds": 403.67015545303,
+      "candidate_seconds": 196.59608013788238,
+      "baseline_peak_mib": 25057,
+      "candidate_peak_mib": 23483,
+      "baseline_matched_relative_l2": 0.0011262292878914026,
+      "baseline_head_relative_l2": [
+        0.0015496020622857193,
+        0.0017683543375679276,
+        0.0011699602057144256,
+        0.00095965439405614,
+        0.0003696062425354508,
+        0.0004876511045736606,
+        0.000873098707194479,
+        0.00037921752704223955,
+        0.002300529658700803,
+        0.0006781705192883795,
+        0.0010878210062325215,
+        0.0007904071199871189,
+        0.0015728810676214997,
+        0.0009388153776979552,
+        0.00030187282141057434,
+        0.0005250023328352296,
+        0.0007590693914828236,
+        0.0006406295848561123,
+        0.0009548124647476407,
+        0.0019411542717931141,
+        0.0009665015038689904,
+        0.000571640524852609,
+        0.0015582976972471772,
+        0.00028351355105840154,
+        0.0008737174227323817,
+        0.0004327217867946201,
+        0.0007504460091905375,
+        0.0005637403197417127,
+        0.0008718288464524775,
+        0.0011661293547406586,
+        0.0013948115168880679,
+        0.0012556254174445297
+      ],
+      "baseline_exact_softmax_relative_l2": 0.02506304699921607,
+      "candidate_matched_relative_l2": 0.0015301610968366883,
+      "candidate_head_relative_l2": [
+        0.0022534343464696393,
+        0.0015315693660877092,
+        0.0018192748799632623,
+        0.001269878733626615,
+        0.0006409553555887709,
+        0.0009122570591626708,
+        0.00075440813611264,
+        0.0006896266604455287,
+        0.002739362052718222,
+        0.0007301357423065054,
+        0.0015865281503510428,
+        0.0009009817612050984,
+        0.0013251054518598315,
+        0.0014369796084718674,
+        0.00040553118836568995,
+        0.0010436712873218442,
+        0.0019057889465887122,
+        0.001108103992526858,
+        0.002290134611170331,
+        0.008771160237605925,
+        0.0008515953585505973,
+        0.0010362237185435215,
+        0.0014520459493079835,
+        0.0006120074175892335,
+        0.0015276280633560126,
+        0.0006952855823779967,
+        0.004286985729884938,
+        0.0010188361039634713,
+        0.0007890238513806201,
+        0.0020164022147700694,
+        0.0013343407226616645,
+        0.0023523103972471152
+      ],
+      "candidate_exact_softmax_relative_l2": 0.024593535854130252
+    },
+    {
+      "job": 32360249,
+      "key": 2,
+      "baseline_seconds": 403.82005949807353,
+      "candidate_seconds": 196.71200602990575,
+      "baseline_peak_mib": 25057,
+      "candidate_peak_mib": 23483,
+      "baseline_matched_relative_l2": 0.0010981094560080992,
+      "baseline_head_relative_l2": [
+        0.0011317914614180603,
+        0.0015583613441744967,
+        0.0012230897301942242,
+        0.0014646872313883869,
+        0.0005781765706940795,
+        0.00034770660642604055,
+        0.0008920402150506285,
+        0.000308775820156871,
+        0.0021848704911158084,
+        0.0012951935243231745,
+        0.001238823941862646,
+        0.0009162307293157791,
+        0.0009403983773230814,
+        0.0005759747127309115,
+        0.00027843472481859114,
+        0.0003792209684680665,
+        0.0006319745583728089,
+        0.0005719857168566192,
+        0.0006021793596918787,
+        0.0017177845027172263,
+        0.0007021963911661576,
+        0.0004958305282620626,
+        0.0015891825261515533,
+        0.0002375736933465246,
+        0.0005952756528214555,
+        0.0003884721559051524,
+        0.0004986458873530018,
+        0.0005970301270093529,
+        0.0006932315936495885,
+        0.0011236940530721191,
+        0.001354174510227604,
+        0.0012989528230657403
+      ],
+      "baseline_exact_softmax_relative_l2": 0.025037037713759057,
+      "candidate_matched_relative_l2": 0.0012167498226941372,
+      "candidate_head_relative_l2": [
+        0.0015021065602699437,
+        0.0015725615535967766,
+        0.0012245236368820358,
+        0.0017058324376947973,
+        0.0004916471716976029,
+        0.0004862829907300979,
+        0.001137167786701343,
+        0.0005292381426018921,
+        0.0024520450461782382,
+        0.001320933989507086,
+        0.0014377777048036804,
+        0.0009262305338461284,
+        0.0009173897005306944,
+        0.000621615317041895,
+        0.0003455506322753618,
+        0.0004407852781925088,
+        0.0013588348567354484,
+        0.0014140546512468935,
+        0.0014337091063523128,
+        0.004221616193009144,
+        0.0007993339217108775,
+        0.00038456719446954246,
+        0.001545002121570665,
+        0.0002708618419187047,
+        0.0009841861166746493,
+        0.0006183575683405645,
+        0.0010044250783128076,
+        0.000737186823975371,
+        0.0008115522711372751,
+        0.001370853689614241,
+        0.001743276805808482,
+        0.0012208842086569444
+      ],
+      "candidate_exact_softmax_relative_l2": 0.024549992170824365
+    }
+  ],
+  "combined_profile": {
+    "trace": {
+      "sha256": "adeac4c6869c767c8c854877a21243ff6d984719b0fade708d7529350eb99de1",
+      "bytes": 1870595352,
+      "annotation_seconds": 196.990718128,
+      "sum_device_event_seconds": 213.26756700029892,
+      "device_event_union_seconds": 195.7693862314453,
+      "device_event_overlap_excess_seconds": 17.498180768853615,
+      "seconds_by_category": {
+        "kernel": 212.91706280229866,
+        "gpu_memcpy": 0.35050419800026544
+      },
+      "kernel_seconds_by_namespace": {
+        "matmul_ct128x128_ct128x128": 32.62881619899984,
+        "attention_8tiles_streaming_stable_reusable_reordered_max": 0.007714597999999996,
+        "OTHER": 0.19462718399957496,
+        "attention_global_exp_mask": 1.1511959040000177,
+        "bootstrap_32K_35lvl_t1_vec": 118.182486124999,
+        "attention_global_inverse": 1.0443950390000418,
+        "attention_global_apply": 0.0740263909999998,
+        "attention_global_refresh_scores": 0.0043738960000000065,
+        "attention_global_merge_max": 3.9420957849998532,
+        "attention_global_within_max": 8.128763963999909,
+        "qk_prepare_query": 0.3896366170000012,
+        "qk_ordinary_pair": 44.90885916700005,
+        "qk_prepare_score_real": 0.43062578999999984,
+        "qk_prepare_score_imag": 0.43170830199999904,
+        "qk_prepare_key": 0.14474266800000005,
+        "softmax_128x128_vec": 1.2529951729999997
+      },
+      "kernel_event_union_seconds_by_namespace": {
+        "matmul_ct128x128_ct128x128": 29.88882709375,
+        "attention_8tiles_streaming_stable_reusable_reordered_max": 0.007714595703125,
+        "OTHER": 0.19458121875,
+        "attention_global_exp_mask": 1.045946216796875,
+        "bootstrap_32K_35lvl_t1_vec": 111.03040975488281,
+        "attention_global_inverse": 0.9195576513671875,
+        "attention_global_apply": 0.067155455078125,
+        "attention_global_refresh_scores": 0.0043738798828125,
+        "attention_global_merge_max": 3.412942923828125,
+        "attention_global_within_max": 6.760969361328125,
+        "qk_prepare_query": 0.3707963251953125,
+        "qk_ordinary_pair": 39.825370837890624,
+        "qk_prepare_score_real": 0.4043717978515625,
+        "qk_prepare_score_imag": 0.4041536103515625,
+        "qk_prepare_key": 0.1368494912109375,
+        "softmax_128x128_vec": 1.050605853515625
+      },
+      "generic_numbered_kernel_seconds": 101.36075280999825,
+      "bootstrap_event_union_seconds": 111.03040975488281,
+      "host_api_counts": {
+        "cudaGraphLaunch": 2352,
+        "cudaMemcpyAsync": 218944,
+        "cudaLaunchKernel": 168,
+        "cudaDeviceSynchronize": 3,
+        "cudaGetDeviceCount": 2,
+        "cudaDeviceGetStreamPriorityRange": 1,
+        "cudaStreamIsCapturing": 3,
+        "cudaGetDeviceProperties_v2": 1
+      },
+      "gpu_kernel_counts_by_correlated_api": {
+        "cudaGraphLaunch": 2217184,
+        "cudaLaunchKernel": 168
+      },
+      "single_namespace_correlations_by_api": {
+        "cudaGraphLaunch": 1448,
+        "cudaLaunchKernel": 168
+      },
+      "correlations_with_bootstrap_by_api": {
+        "cudaGraphLaunch": 904
+      },
+      "bootstrap_only_cuda_graph_correlations": {},
+      "bootstrap_correlations_by_namespace_signature": {
+        "OTHER | attention_global_exp_mask | bootstrap_32K_35lvl_t1_vec": {
+          "launches": 280,
+          "bootstrap_device_seconds": {
+            "bootstrap_32K_35lvl_t1_vec": 13.976325686000004
+          }
+        },
+        "OTHER | attention_global_inverse | bootstrap_32K_35lvl_t1_vec": {
+          "launches": 56,
+          "bootstrap_device_seconds": {
+            "bootstrap_32K_35lvl_t1_vec": 53.121038256
+          }
+        },
+        "OTHER | attention_global_refresh_scores | bootstrap_32K_35lvl_t1_vec": {
+          "launches": 280,
+          "bootstrap_device_seconds": {
+            "bootstrap_32K_35lvl_t1_vec": 13.97884535400001
+          }
+        },
+        "OTHER | attention_global_merge_max | bootstrap_32K_35lvl_t1_vec": {
+          "launches": 224,
+          "bootstrap_device_seconds": {
+            "bootstrap_32K_35lvl_t1_vec": 11.17477511199999
+          }
+        },
+        "OTHER | attention_global_within_max | bootstrap_32K_35lvl_t1_vec": {
+          "launches": 56,
+          "bootstrap_device_seconds": {
+            "bootstrap_32K_35lvl_t1_vec": 19.546191955999994
+          }
+        },
+        "OTHER | bootstrap_32K_35lvl_t1_vec | softmax_128x128_vec": {
+          "launches": 8,
+          "bootstrap_device_seconds": {
+            "bootstrap_32K_35lvl_t1_vec": 6.385309761000001
+          }
+        }
+      }
+    },
+    "summed_cuda_event_seconds_by_family_group": {
+      "other_unclassified": 0.5451313819893673,
+      "ntt_labeled": 56.58430232400133,
+      "basis_and_mod_down_labeled": 54.7773804839957,
+      "generic_fused": 101.36075280999336
+    }
+  },
+  "entry_bcus": {
+    "maximum_order": {
+      "control": 0,
+      "candidate": 0
+    },
+    "ordinary_qk": {
+      "control": 0,
+      "candidate": 0
+    },
+    "combined": {
+      "control": 128,
+      "candidate": 0
+    }
+  }
+}
